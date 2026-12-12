@@ -40,11 +40,6 @@ class OCRTask: ObservableObject, DropDelegate {
     }
     
     func runOcrTask(withPdfSource: URL?) {
-        runOcrTasks(withPdfSources: withPdfSource.map { [$0] } ?? [])
-    }
-
-    func runOcrTasks(withPdfSources: [URL]) {
-        lockedSettings = true
         Task {
             withAnimation {
                 lockedSettings = true
@@ -52,9 +47,7 @@ class OCRTask: ObservableObject, DropDelegate {
             }
             
             if (!self.testMode) {
-                for source in withPdfSources {
-                    await runOcr(pdfSourceUrl: source)
-                }
+                await runOcr(pdfSourceUrl: withPdfSource)
             } else {
                 try await Task.sleep(until: .now + .seconds(3), clock: .continuous)
             }
@@ -67,7 +60,7 @@ class OCRTask: ObservableObject, DropDelegate {
     }
     
     func runOcr(pdfSourceUrl: URL?) async -> Void {
-        guard let pdfSourceUrl else {
+        guard pdfSourceUrl != nil else {
             return
         }
         
@@ -93,23 +86,26 @@ class OCRTask: ObservableObject, DropDelegate {
         //        })
         
         do {
-            try await shell.executeOCR(ocrArgs: optionsToOcrArgs(pdfSourceUrl: pdfSourceUrl))
-            processedPdfs.prepend(targetUrl(sourceUrl: pdfSourceUrl, inPlace: inPlace))
+            try await shell.executeOCR(ocrArgs: optionsToShellArgs(pdfSourceUrl: pdfSourceUrl))
+            processedPdfs.prepend(targetUrl(sourceUrl: pdfSourceUrl!, inPlace: inPlace))
             if (processedPdfs.count>10) {
                 processedPdfs.removeLast()
             }
         } catch {
-            output += "\nOCR failed for \(pdfSourceUrl.lastPathComponent): \(error.localizedDescription)\n"
             print(error)
         }
         
     }
     
-    private func optionsToOcrArgs(pdfSourceUrl: URL) -> [String] {
+    private func optionsToShellArgs(pdfSourceUrl: URL?) -> [String] {
         var args : [String] = []
-
+        
+        guard let sourceUrl = pdfSourceUrl else {
+            return args
+        }
+        
         if (oOCRLanguageOptions.isNotEmpty()) {
-            args.append(contentsOf: ["-l", oOCRLanguageOptions.joinSelectedLanguagesForCommandArgs()])
+            args.append("-l "+oOCRLanguageOptions.joinSelectedLanguagesForCommandArgs())
         }
         
         if (redoOCR) {
@@ -117,7 +113,7 @@ class OCRTask: ObservableObject, DropDelegate {
         }
         
         if (!outputPDFA) {
-            args.append(contentsOf: ["--output-type", "pdf"])
+            args.append("--output-type pdf")
         }
         
         if (!correctPageRotation) {
@@ -125,10 +121,10 @@ class OCRTask: ObservableObject, DropDelegate {
         }
         
         
-        let targetUrl = targetUrl(sourceUrl: pdfSourceUrl, inPlace: inPlace)
-
-        args.append(pdfSourceUrl.path(percentEncoded: false))
-        args.append(targetUrl.path(percentEncoded: false))
+        let targetUrl = targetUrl(sourceUrl: sourceUrl, inPlace: inPlace)
+        
+        args.append("'\(sourceUrl.path(percentEncoded: false))'")
+        args.append("'\(targetUrl.path(percentEncoded: false))'")
         
         
         return args

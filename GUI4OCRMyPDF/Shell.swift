@@ -8,13 +8,13 @@
 import Foundation
 import SwiftUI
 
-@MainActor
 class Shell: ObservableObject {
     @Published var output: String = ""
     private let _environmentPath = EnvironmentPath()
     
     func executeOCR(ocrArgs: [String]) async throws -> Void {
-        try await _execute(command: "/usr/bin/env", arguments: ["ocrmypdf"] + ocrArgs)
+        let args = ["-ic","ocrmypdf \(ocrArgs.joined(separator: " "))"]
+        try await _execute(command: "/bin/zsh", arguments: args)
     }
     
     private func _execute(command: String, arguments: [String] = []) async throws -> Void {
@@ -42,9 +42,7 @@ class Shell: ObservableObject {
         pipe.fileHandleForReading.readabilityHandler = { pipe in
             if let pipeDataAsString = String(data: pipe.availableData, encoding: .utf8) {
                 if !pipeDataAsString.isEmpty {
-                    DispatchQueue.main.async {
-                        self.output += pipeDataAsString
-                    }
+                    self.output += pipeDataAsString //= pipeDataAsString//.append(" " + pipeDataAsString)
                     print("----> ouput: \(pipeDataAsString)")
                 }
             } else {
@@ -52,16 +50,8 @@ class Shell: ObservableObject {
             }
         }
         
-        let status = try await Task.detached {
-            try process.run()
-            process.waitUntilExit()
-            return process.terminationStatus
-        }.value
-        guard status == 0 else {
-            throw NSError(domain: "OCRMyPDF", code: Int(status), userInfo: [
-                NSLocalizedDescriptionKey: "OCRmyPDF exited with status \(status)."
-            ])
-        }
+        try process.run()
+        process.waitUntilExit()
     }
     
 }
