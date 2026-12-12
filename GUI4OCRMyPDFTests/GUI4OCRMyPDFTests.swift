@@ -19,23 +19,28 @@ final class GUI4OCRMyPDFTests: XCTestCase {
     }
 
     func testSystemDefaultUsesSupportedLanguageOrEnglishFallback() {
-        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: ["de-DE"]), "de")
-        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: ["pt-BR"]), "pt-BR")
-        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: ["fr-FR", "de-DE"]), "de")
-        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: ["fr-FR"]), "en")
-        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: []), "en")
+        let available = ["en", "de", "pt-BR"]
+        func resolve(_ preferred: [String]) -> String {
+            InterfaceLanguage.localeIdentifier(for: InterfaceLanguage.system, available: available,
+                                               preferredLanguages: preferred)
+        }
+        XCTAssertEqual(resolve(["de-DE"]), "de")
+        XCTAssertEqual(resolve(["pt-BR"]), "pt-BR")
+        XCTAssertEqual(resolve(["fr-FR", "de-DE"]), "de")
+        XCTAssertEqual(resolve(["fr-FR"]), "en")
+        XCTAssertEqual(resolve([]), "en")
     }
 
     func testExplicitInterfaceLanguageOverridesSystemLanguage() {
-        let languages: [(InterfaceLanguage, String, String)] = [
-            (.english, "Interface Language", "English"),
-            (.german, "Oberflächensprache", "Englisch"),
-            (.brazilianPortuguese, "Idioma da interface", "Inglês"),
+        let languages: [(String, String, String)] = [
+            ("en", "Interface Language", "English"),
+            ("de", "Oberflächensprache", "Englisch"),
+            ("pt-BR", "Idioma da interface", "Inglês"),
         ]
 
         for (language, interfaceLabel, englishName) in languages {
             let localization = InterfaceLocalization(language: language, preferredLanguages: ["fr-FR"])
-            XCTAssertEqual(localization.locale.identifier, language.rawValue)
+            XCTAssertEqual(localization.locale.identifier, language)
             XCTAssertEqual(localization.string("Interface Language"), interfaceLabel)
             XCTAssertEqual(localization.string("English"), englishName)
         }
@@ -43,10 +48,10 @@ final class GUI4OCRMyPDFTests: XCTestCase {
 
     func testStoredPDFLanguagesKeepTheirCommandCodesAcrossInterfaceLanguages() throws {
         let options = try XCTUnwrap(OCRLanguageOptions(rawValue: #"["eng","pol","nld"]"#))
-        let expectedNames: [(InterfaceLanguage, [String])] = [
-            (.english, ["English", "Polish", "Dutch"]),
-            (.german, ["Englisch", "Polnisch", "Niederländisch"]),
-            (.brazilianPortuguese, ["Inglês", "Polonês", "Neerlandês"]),
+        let expectedNames: [(String, [String])] = [
+            ("en", ["English", "Polish", "Dutch"]),
+            ("de", ["Englisch", "Polnisch", "Niederländisch"]),
+            ("pt-BR", ["Inglês", "Polonês", "Neerlandês"]),
         ]
 
         for (language, names) in expectedNames {
@@ -57,6 +62,38 @@ final class GUI4OCRMyPDFTests: XCTestCase {
             XCTAssertEqual(localizedNames, names)
             XCTAssertEqual(options.joinSelectedLanguagesForCommandArgs(), "eng+pol+nld")
         }
+    }
+
+    func testDiscoversNewTranslationAndFallsBackForMissingStrings() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let translations = root.appendingPathComponent("Translations")
+        for (language, strings) in [
+            ("en", #""Greeting" = "Hello"; "Fallback" = "English";"#),
+            ("fr", #""Greeting" = "Bonjour";"#),
+            ("Base", #""Greeting" = "Base";"#),
+        ] {
+            let directory = translations.appendingPathComponent("\(language).lproj")
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try strings.write(to: directory.appendingPathComponent("Localizable.strings"),
+                              atomically: true, encoding: .utf8)
+        }
+        try FileManager.default.createDirectory(at: translations.appendingPathComponent("es.lproj"),
+                                                withIntermediateDirectories: true)
+        let bundle = try XCTUnwrap(Bundle(url: root))
+        XCTAssertEqual(Set(InterfaceLanguage.available(in: bundle)), Set(["en", "fr"]))
+        XCTAssertEqual(InterfaceLanguage.menuTitle(for: "fr"), "Français")
+
+        let automatic = InterfaceLocalization(language: InterfaceLanguage.system, bundle: bundle,
+                                              preferredLanguages: ["fr-FR"])
+        XCTAssertEqual(automatic.locale.identifier, "fr")
+        XCTAssertEqual(automatic.string("Greeting"), "Bonjour")
+        XCTAssertEqual(automatic.string("Fallback"), "English")
+        let explicit = InterfaceLocalization(language: "fr", bundle: bundle, preferredLanguages: ["en"])
+        XCTAssertEqual(explicit.string("Greeting"), "Bonjour")
+        let unavailable = InterfaceLocalization(language: "es", bundle: bundle, preferredLanguages: ["fr"])
+        XCTAssertEqual(unavailable.locale.identifier, "en")
+        XCTAssertEqual(unavailable.string("Greeting"), "Hello")
     }
 
     func testPerformanceExample() throws {

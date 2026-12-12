@@ -12,7 +12,7 @@ import Combine
 struct ContentView: View {
     
     @ObservedObject var ocrTask: OCRTask
-    @Binding var interfaceLanguage: InterfaceLanguage
+    @Binding var interfaceLanguage: String
     @Environment(\.interfaceLocalization) private var localization
     @State private var taskOutput = ""
     @State private var expandedResult = false
@@ -61,9 +61,16 @@ struct ContentView: View {
 
             Spacer(minLength: 12)
 
-            Picker(localization.string("Interface Language"), selection: $interfaceLanguage) {
-                ForEach(InterfaceLanguage.allCases, id: \.self) { language in
-                    Text(verbatim: language.menuTitle(in: localization)).tag(language)
+            Picker(localization.string("Interface Language"), selection: Binding(
+                get: {
+                    interfaceLanguage == InterfaceLanguage.system || InterfaceLanguage.available().contains(interfaceLanguage)
+                        ? interfaceLanguage : InterfaceLanguage.english
+                },
+                set: { interfaceLanguage = $0 }
+            )) {
+                Text(verbatim: localization.string("System Default")).tag(InterfaceLanguage.system)
+                ForEach(InterfaceLanguage.available(), id: \.self) { language in
+                    Text(verbatim: InterfaceLanguage.menuTitle(for: language)).tag(language)
                 }
             }
             .pickerStyle(.menu)
@@ -83,7 +90,7 @@ struct ContentView_Previews: PreviewProvider {
         
         VStack() {
             Header()
-            ContentView(ocrTask: ocrTask, interfaceLanguage: .constant(.system))
+            ContentView(ocrTask: ocrTask, interfaceLanguage: .constant(InterfaceLanguage.system))
         }.frame(minWidth: 400, idealWidth: 400, maxWidth: .infinity, minHeight: 330, idealHeight: 330, maxHeight: .infinity, alignment: .top)
             .environment(\.sizeCategory, .medium)
             .previewInterfaceOrientation(.landscapeLeft)
