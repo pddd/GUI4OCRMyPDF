@@ -9,14 +9,20 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.interfaceLocalization) private var localization
+    @ObservedObject var ocrTask: OCRTask
     private let settingsIcon = "gearshape.fill"
+    @State private var showLanguagePicker = false
     
     private enum Tabs: Hashable {
         case general, advanced
     }
     var body: some View {
         TabView {
-            GeneralSettingsView()
+            GeneralSettingsView(
+                showLanguagePicker: $showLanguagePicker,
+                languageOptions: $ocrTask.languageOptions,
+                detectedLanguages: ocrTask.detectedLanguages
+            )
                 .tabItem {
                     Label(localization.string("OCR Settings"), systemImage: settingsIcon)
                 }
@@ -27,6 +33,7 @@ struct SettingsView: View {
             //                    }
             //                    .tag(Tabs.advanced)
         }
+        .accessibilityIdentifier("ocr-settings-panel")
         .padding(20)
         .frame(minWidth: 375, minHeight: 250)
     }
@@ -34,12 +41,14 @@ struct SettingsView: View {
 
 struct GeneralSettingsView: View {
     @Environment(\.interfaceLocalization) private var localization
+    @Binding var showLanguagePicker: Bool
+    @Binding var languageOptions: OCRLanguageOptions
+    let detectedLanguages: [String]
     
     @AppStorage("outputPDFA") var outputPDFA = true
     @AppStorage("inPlace") var inPlace = false
     @AppStorage("correctPageRotation") var correctPageRotation = true
     @AppStorage("redoOCR") var redoOCR = true
-    @AppStorage("OCRLanguageOptions") var oOCRLanguageOptions = OCRLanguageOptions()
     
     var body: some View {
         VStack{
@@ -55,12 +64,9 @@ struct GeneralSettingsView: View {
                     .toggleStyle(.switch)
                 
                 MultiSelector(
-                    label: localization.string("PDF Text Languages"),
-                    options: Array(OCRLanguageOptions.languageNames.keys),
-                    optionToString: { code in
-                        OCRLanguageOptions.languageNames[code].map(localization.string) ?? code
-                    },
-                    selected: $oOCRLanguageOptions.selected
+                    options: $languageOptions,
+                    isPresented: $showLanguagePicker,
+                    detectedLanguages: detectedLanguages
                 )
             }
             HStack () {
@@ -80,12 +86,14 @@ struct GeneralSettingsView: View {
         inPlace = false
         correctPageRotation = true
         redoOCR = true
-        oOCRLanguageOptions.selected = ["eng", "deu"]
+        languageOptions = OCRLanguageOptions()
     }
 }
 
 struct SettingsView_Previews: PreviewProvider {
+    @StateObject static var ocrTask = OCRTask()
+
     static var previews: some View {
-        SettingsView()
+        SettingsView(ocrTask: ocrTask)
     }
 }

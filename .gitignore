@@ -15,4 +15,5 @@ xcuserdata/
 /*.gcno
 **/xcshareddata/WorkspaceSettings.xcsettings
 
-
+### macOS Finder folder-view settings ###
+.DS_Store

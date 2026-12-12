@@ -14,8 +14,11 @@ struct ContentView: View {
     @ObservedObject var ocrTask: OCRTask
     @Binding var interfaceLanguage: String
     @Environment(\.interfaceLocalization) private var localization
-    @State private var taskOutput = ""
     @State private var expandedResult = false
+    @State private var showLanguagePicker = false
+    @State private var alertFailure: Error?
+    @State private var presentedLanguagePackPrompt: OCRLanguagePackPrompt?
+    @Environment(\.controlActiveState) private var windowActivity
     
     
     private let settingsIcon = "gearshape.fill"
@@ -28,13 +31,18 @@ struct ContentView: View {
             GroupBox(label:
                         Label(localization.string("OCR Settings"), systemImage: settingsIcon)
             ) {
-                GeneralSettingsView()
+                GeneralSettingsView(
+                    showLanguagePicker: $showLanguagePicker,
+                    languageOptions: $ocrTask.languageOptions,
+                    detectedLanguages: ocrTask.detectedLanguages
+                )
             }.disabled(ocrTask.lockedSettings)
             
             DisclosureGroup(localization.string("Output"), isExpanded: $expandedResult) {
                 ScrollViewReader { scrollView in
                     ScrollView {
                         Text(ocrTask.output).id("Result Text")
+                            .accessibilityIdentifier("ocr-task-output")
                             .onReceive(ocrTask.$output) { output in
                                 //taskOutput = output
                                 withAnimation{
@@ -77,8 +85,98 @@ struct ContentView: View {
             .accessibilityIdentifier("interface-language")
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .onReceive(ocrTask.$failure) { failure in
+            if case .missingLanguagePacks = failure as? OCRFailure {
+                expandedResult = true
+                alertFailure = nil
+            } else {
+                alertFailure = failure
+            }
+        }
+        .alert(localization.string("OCR could not run"), isPresented: Binding(
+            get: { alertFailure != nil },
+            set: { if !$0 { ocrTask.failure = nil } }
+        ), presenting: alertFailure) { error in
+            if (error as? OCRFailure)?.canChooseLanguages == true {
+                Button(localization.string("Choose Languages")) { showLanguagePicker = true }
+            }
+            Button(localization.string("OK"), role: .cancel) {}
+        } message: { error in
+            Text(verbatim: (error as? OCRFailure)?.description(localization: localization) ?? error.localizedDescription)
+        }
+        .onReceive(ocrTask.$languagePackPrompt.receive(on: DispatchQueue.main)) { prompt in
+            guard let prompt else {
+                presentedLanguagePackPrompt = nil
+                return
+            }
+            if windowActivity == .key {
+                presentLanguagePackPrompt(prompt)
+            } else {
+                // Let the key window claim the prompt before using another open window.
+                DispatchQueue.main.async { presentLanguagePackPrompt(prompt) }
+            }
+        }
+        .sheet(item: $presentedLanguagePackPrompt) { prompt in
+            InstallLanguagePacksView(ocrTask: ocrTask)
+                .onDisappear { ocrTask.cancelLanguagePackPrompt(id: prompt.id) }
+        }
         .padding()
         .frame(alignment: .top)
+    }
+
+    private func presentLanguagePackPrompt(_ prompt: OCRLanguagePackPrompt) {
+        if ocrTask.claimLanguagePackPrompt(id: prompt.id) {
+            presentedLanguagePackPrompt = prompt
+        }
+    }
+}
+
+private struct InstallLanguagePacksView: View {
+    @ObservedObject var ocrTask: OCRTask
+    @Environment(\.interfaceLocalization) private var localization
+
+    var body: some View {
+        if let prompt = ocrTask.languagePackPrompt {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(verbatim: localization.string("Install Tesseract language packs"))
+                    .font(.headline)
+                    .accessibilityIdentifier("ocr-language-pack-dialog")
+                Text(verbatim: localization.string("Auto-detect found languages that need additional Tesseract packs. Install them, then check again to continue OCR."))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let checkMessage = prompt.checkMessage {
+                    Text(checkMessage)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ocr-language-pack-check-message")
+                }
+                ForEach(prompt.missing, id: \.self) { code in
+                    HStack {
+                        Text(verbatim: OCRLanguageCatalog.name(for: code, locale: localization.locale))
+                        Text(code)
+                            .font(.callout.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Link(localization.string("Install language packs"), destination: OCRLanguageCatalog.installationGuide)
+                    .accessibilityIdentifier("ocr-language-pack-guide")
+
+                HStack {
+                    if prompt.isChecking {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    Spacer()
+                    Button(localization.string("Cancel"), role: .cancel) { ocrTask.cancelLanguagePackPrompt(id: prompt.id) }
+                        .keyboardShortcut(.cancelAction)
+                    Button(localization.string("Check Again")) { Task { await ocrTask.recheckLanguagePacks(id: prompt.id) } }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(prompt.isChecking)
+                        .accessibilityIdentifier("ocr-language-pack-recheck")
+                }
+            }
+            .padding(20)
+            .frame(width: 410)
+        }
     }
 }
 

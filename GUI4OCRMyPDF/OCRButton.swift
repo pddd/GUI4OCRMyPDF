@@ -34,11 +34,24 @@ struct OCRButton: View {
             
             
         } else {
-            //ProgressView()
-            RunningCircle()
-                .frame(height: 50)
-                .transition(.asymmetric(insertion: AnyTransition.scale(scale: 0.05), removal: AnyTransition.scale(scale: 0.05)))
-                .animation(.easeIn(duration: 0.5), value: ocrTask.isRunning)
+            HStack(spacing: 10) {
+                if ocrTask.stage != .waitingForLanguagePacks {
+                    RunningCircle()
+                        .frame(width: 22, height: 22)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading) {
+                    Text(verbatim: localization.string(ocrTask.stage.title))
+                        .accessibilityIdentifier("ocr-stage-status")
+                    if ocrTask.stage == .detectingLanguages, let progress = ocrTask.detectionPage {
+                        Text(verbatim: String(format: localization.string("Sampling page %lld of %lld…"), progress.page, progress.total))
+                            .accessibilityIdentifier("ocr-detection-progress")
+                    }
+                }
+                .font(.callout)
+            }
+            .frame(width: 280, height: 50)
+            .transition(.opacity)
         }
     }
     

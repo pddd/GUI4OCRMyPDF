@@ -5,17 +5,45 @@
 //  Created by Przemyslaw Dul on 14.12.22.
 //
 
+import Combine
+import CoreText
+import PDFKit
 import XCTest
 @testable import GUI4OCRMyPDF
 
 final class GUI4OCRMyPDFTests: XCTestCase {
-
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+    @MainActor
+    func testLanguageSelectionAndFallbackPersistAcrossSessions() throws {
+        let suite = "GUI4OCRMyPDFTests.\(UUID().uuidString)"
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { preferences.removePersistentDomain(forName: suite) }
+        preferences.set(#"["por"]"#, forKey: "OCRLanguageOptions")
+        let task = OCRTask(preferences: preferences)
+        XCTAssertEqual(task.languageOptions.selected, ["por"])
+        task.languageOptions.selected = ["por", "eng"]
+        XCTAssertEqual(OCRTask(preferences: preferences).languageOptions.selected, ["por", "eng"])
+        task.languageOptions.selected.removeAll()
+        let restored = OCRTask(preferences: preferences)
+        XCTAssertTrue(restored.languageOptions.selected.isEmpty)
+        XCTAssertEqual(restored.languageOptions.fallback, ["por", "eng"])
+        restored.languageOptions = OCRLanguageOptions()
+        XCTAssertTrue(OCRTask(preferences: preferences).languageOptions.fallback.isEmpty)
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+    func testAutoDetectSummaryShowsAllDetectedLanguages() {
+        let summary = OCRLanguageOptions().summary(detectedLanguages: ["eng", "por"])
+        XCTAssertTrue(summary.contains(OCRLanguageCatalog.name(for: "eng")))
+        XCTAssertTrue(summary.contains(OCRLanguageCatalog.name(for: "por")))
+        XCTAssertFalse(OCRLanguageOptions().summary().contains(OCRLanguageCatalog.name(for: "eng")))
+    }
+
+    func testOCRLanguageSummaryFollowsInterfaceLanguage() {
+        let german = InterfaceLocalization(language: "de")
+        let portuguese = InterfaceLocalization(language: "pt-BR")
+        XCTAssertEqual(OCRLanguageOptions().summary(localization: german), "Automatisch erkennen")
+        XCTAssertEqual(OCRLanguageOptions(selected: ["nld"]).summary(localization: portuguese), "Neerlandês")
+        XCTAssertEqual(OCRLanguageOptions(selected: ["eng", "deu", "pol"]).summary(localization: german),
+                       "3 ausgewählt")
     }
 
     func testSystemDefaultUsesSupportedLanguageOrEnglishFallback() {
@@ -46,8 +74,8 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         }
     }
 
-    func testStoredPDFLanguagesKeepTheirCommandCodesAcrossInterfaceLanguages() throws {
-        let options = try XCTUnwrap(OCRLanguageOptions(rawValue: #"["eng","pol","nld"]"#))
+    func testStoredPDFLanguagesKeepTheirCommandCodesAcrossInterfaceLanguages() {
+        let options = OCRLanguageOptions(selected: ["eng", "pol", "nld"])
         let expectedNames: [(String, [String])] = [
             ("en", ["English", "Polish", "Dutch"]),
             ("de", ["Englisch", "Polnisch", "Niederländisch"]),
@@ -56,11 +84,9 @@ final class GUI4OCRMyPDFTests: XCTestCase {
 
         for (language, names) in expectedNames {
             let localization = InterfaceLocalization(language: language)
-            let localizedNames = try options.selected.map { code in
-                localization.string(try XCTUnwrap(OCRLanguageOptions.languageNames[code]))
-            }
+            let localizedNames = options.selected.map { OCRLanguageCatalog.name(for: $0, locale: localization.locale) }
             XCTAssertEqual(localizedNames, names)
-            XCTAssertEqual(options.joinSelectedLanguagesForCommandArgs(), "eng+pol+nld")
+            XCTAssertEqual(options.selected.joined(separator: "+"), "eng+pol+nld")
         }
     }
 
@@ -96,11 +122,225 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         XCTAssertEqual(unavailable.string("Greeting"), "Hello")
     }
 
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        measure {
-            // Put the code you want to measure the time of here.
+    func testInventoryAndCatalogIncludeManualAndCustomPacks() throws {
+        let initial = try Shell.parseInstalledLanguages("""
+            List of available languages in "/some (custom) path/" (7):
+            eng
+            osd
+            equ
+            script/Latin
+            custom/modern-font
+            custom/edição
+            unavailable+combined
+            """)
+        XCTAssertEqual(initial, ["eng", "script/Latin", "custom/modern-font", "custom/edição"])
+
+        let refreshed = try Shell.parseInstalledLanguages("List of available languages (2):\npor\nscript/Latin\n")
+        XCTAssertEqual(refreshed, ["por", "script/Latin"])
+        XCTAssertThrowsError(try Shell.parseInstalledLanguages("Error opening data file\nList of available languages (0):"))
+        XCTAssertThrowsError(try Shell.parseInstalledLanguages("List of available languages (2):\neng"))
+        XCTAssertThrowsError(try Shell.parseInstalledLanguages("unexpected output"))
+
+        let entries = OCRLanguageCatalog.entries(installed: initial, selected: ["custom_old"])
+        let codes = Set(entries.map(\.code))
+        XCTAssertTrue(["por", "script/HanS_vert", "custom/modern-font", "custom_old"].allSatisfy(codes.contains))
+        XCTAssertTrue(codes.isDisjoint(with: ["osd", "equ"]))
+
+        let portuguese = try XCTUnwrap(entries.first { $0.code == "por" })
+        XCTAssertTrue(portuguese.matches("PoR"))
+        XCTAssertTrue(portuguese.matches(portuguese.name.lowercased()))
+        XCTAssertNotEqual(portuguese.name, portuguese.code)
+        XCTAssertFalse(portuguese.matches("does not exist"))
+    }
+
+    func testManualSelectionIdentifiesMissingPacksInSelectionOrder() throws {
+        let requested = ["por", "eng", "fra"]
+        XCTAssertNoThrow(try OCRLanguageDetection.validatePacks(requested, installed: ["eng", "por", "fra"]))
+
+        do {
+            try OCRLanguageDetection.validatePacks(requested, installed: ["eng"])
+            XCTFail("The missing pack should stop the job before OCR")
+        } catch OCRFailure.missingLanguagePacks(let codes) {
+            XCTAssertEqual(codes, ["por", "fra"])
         }
     }
 
+    func testLanguageNamesUseLocalizedModelVariants() {
+        let english = Locale(identifier: "en")
+        let german = Locale(identifier: "de")
+        XCTAssertEqual(OCRLanguageCatalog.name(for: "vie", locale: english), "Vietnamese")
+        XCTAssertEqual(OCRLanguageCatalog.name(for: "script/Vietnamese", locale: english), "Vietnamese (Script)")
+        XCTAssertEqual(OCRLanguageCatalog.name(for: "ita_old", locale: english), "Italian (Old)")
+        XCTAssertEqual(OCRLanguageCatalog.name(for: "enm", locale: english), "Middle English")
+        XCTAssertEqual(OCRLanguageCatalog.name(for: "goh", locale: german), "Althochdeutsch")
+        XCTAssertEqual(OCRLanguageCatalog.name(for: "ita_old", locale: german), "Italienisch (Alt)")
+        XCTAssertEqual(OCRLanguageCatalog.name(for: "script/Vietnamese", locale: german), "Vietnamesisch (Schrift)")
+        XCTAssertEqual(OCRLanguageCatalog.name(for: "frk", locale: german),
+                       OCRLanguageCatalog.name(for: "deu_latf", locale: german))
+        XCTAssertTrue(OCRLanguageCatalog.name(for: "frk", locale: german).hasPrefix("Deutsch"))
+        XCTAssertEqual(OCRLanguageCatalog.name(for: "custom/edição", locale: german), "custom/edição")
+    }
+
+    func testSamplingIncludesFirstAndLastPages() {
+        XCTAssertEqual(OCRLanguageDetection.samplePageIndices(pageCount: 1), [0])
+        XCTAssertEqual(OCRLanguageDetection.samplePageIndices(pageCount: 4), [0, 1, 3])
+        XCTAssertEqual(OCRLanguageDetection.samplePageIndices(pageCount: 12), [0, 5, 11])
+    }
+
+    func testAutoDetectsEnglishAndPortugueseFromImageOnlyPages() async throws {
+        let single = try makeImagePDF([english])
+        let bilingual = try makeImagePDF([portuguese, english, portuguese])
+        for source in [single, bilingual] {
+            let document = try XCTUnwrap(PDFDocument(url: source))
+            XCTAssertTrue(document.string?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+        }
+
+        let singleLanguage = try await OCRLanguageDetection.detectLanguages(in: single)
+        let mixedLanguages = try await OCRLanguageDetection.detectLanguages(in: bilingual)
+        XCTAssertEqual(singleLanguage, ["eng"])
+        XCTAssertEqual(mixedLanguages, ["por", "eng"])
+
+        do {
+            try OCRLanguageDetection.validatePacks(mixedLanguages, installed: ["eng"])
+            XCTFail("Auto-detect should report the missing Portuguese pack")
+        } catch OCRFailure.missingLanguagePacks(let codes) {
+            XCTAssertEqual(codes, ["por"])
+        }
+    }
+
+    func testAutoDetectionTriesMorePagesWhenPrimarySampleIsInconclusive() async throws {
+        let source = try makeImagePDF([[], portuguese, [], english, []])
+        let languages = try await OCRLanguageDetection.detectLanguages(in: source)
+        XCTAssertEqual(languages, ["por", "eng"])
+    }
+
+    @MainActor
+    func testAutoDetectionShowsProgressAndAsksForManualChoiceOnShortScans() async throws {
+        let source = try makeImagePDF([[], ["SOS"]])
+        let suite = "GUI4OCRMyPDFTests.\(UUID().uuidString)"
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { preferences.removePersistentDomain(forName: suite) }
+        let task = OCRTask(preferences: preferences)
+        var stages: [OCRTask.Stage] = []
+        var pages: [Int] = []
+        let observation = task.$stage.sink { stages.append($0) }
+        let progressObservation = task.$detectionPage.sink { progress in
+            if let progress {
+                pages.append(progress.page)
+                XCTAssertEqual(progress.total, 2)
+            }
+        }
+        defer {
+            observation.cancel()
+            progressObservation.cancel()
+        }
+
+        do {
+            try await task.runOcr(pdfSourceUrl: source)
+            XCTFail("A short or empty sample should require a manual choice")
+        } catch OCRFailure.languageUndetermined {
+            XCTAssertTrue(OCRFailure.languageUndetermined.canChooseLanguages)
+        }
+        XCTAssertEqual(stages, [.preparingPDF, .detectingLanguages])
+        XCTAssertEqual(pages, [1, 2])
+    }
+
+    @MainActor
+    func testAutoDetectionUsesSessionFallbackWhenSampleIsInconclusive() async throws {
+        guard let installed = try? await Shell.installedLanguages(), installed.contains("eng") else {
+            throw XCTSkip("This integration test requires the English Tesseract pack")
+        }
+        let source = try makeImagePDF([["SOS"]])
+        let suite = "GUI4OCRMyPDFTests.\(UUID().uuidString)"
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { preferences.removePersistentDomain(forName: suite) }
+        preferences.set(false, forKey: "outputPDFA")
+        let task = OCRTask(preferences: preferences)
+        let languages = ["eng"]
+        task.languageOptions.selected = languages
+        task.languageOptions.selected.removeAll()
+
+        let destination: URL
+        do {
+            destination = try await task.runOcr(pdfSourceUrl: source)
+        } catch OCRFailure.commandFailed(127) {
+            throw XCTSkip("This integration test requires OCRmyPDF")
+        }
+        let names = OCRLanguageCatalog.formattedNames(for: languages)
+        XCTAssertTrue(task.output.contains(String(localized: "Auto-detect could not identify the document language. Using \(names).")))
+        XCTAssertTrue(task.detectedLanguages.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
+    }
+
+    @MainActor
+    func testOCRmyPDFRecognizesAnImageOnlyScanWithInstalledPacks() async throws {
+        guard let installed = try? await Shell.installedLanguages(),
+              installed.isSuperset(of: ["eng", "por"]) else {
+            throw XCTSkip("This integration test requires Tesseract with English and Portuguese installed")
+        }
+        let source = try makeImagePDF([english, portuguese])
+        let target = source.deletingLastPathComponent().appending(path: "Scan's OCR result.pdf")
+        let codes = try await OCRLanguageDetection.detectLanguages(in: source)
+        try OCRLanguageDetection.validatePacks(codes, installed: installed)
+        let arguments = ["-l", codes.joined(separator: "+"), "--output-type", "pdf", "--optimize", "0"]
+            + [source.path, target.path]
+        var output = ""
+        do {
+            try await Shell.executeOCR(ocrArgs: arguments) { output.append($0) }
+        } catch OCRFailure.commandFailed(127) {
+            throw XCTSkip("This integration test requires OCRmyPDF")
+        } catch {
+            XCTFail("OCRmyPDF failed: \(output)")
+            throw error
+        }
+
+        let result = try XCTUnwrap(PDFDocument(url: target))
+        XCTAssertTrue(result.page(at: 0)?.string?.contains("garden") == true)
+        XCTAssertTrue(result.page(at: 1)?.string?.contains("biblioteca") == true)
+    }
+
+    private let english = [
+        "The old garden was quiet in the morning.",
+        "Children played near the school while their",
+        "parents waited for the afternoon bus.",
+        "We walked along the river and watched the birds.",
+    ]
+
+    private let portuguese = [
+        "A biblioteca da cidade recebeu muitos livros.",
+        "As crianças chegaram cedo para ouvir histórias.",
+        "Depois, os professores prepararam atividades",
+        "para todos os alunos durante a tarde.",
+    ]
+
+    private func makeImagePDF(_ pages: [[String]]) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        addTeardownBlock { try FileManager.default.removeItem(at: directory) }
+
+        let url = directory.appending(path: "Language scan.pdf")
+        var page = CGRect(x: 0, y: 0, width: 480, height: 300)
+        let pdf = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &page, nil))
+        for lines in pages {
+            let bitmap = try XCTUnwrap(CGContext(
+                data: nil, width: 960, height: 600, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+            ))
+            bitmap.setFillColor(gray: 1, alpha: 1)
+            bitmap.fill(CGRect(x: 0, y: 0, width: 960, height: 600))
+            let attributes = [NSAttributedString.Key.font: CTFontCreateWithName("Helvetica" as CFString, 35, nil)]
+            for (index, line) in lines.enumerated() {
+                let text = CTLineCreateWithAttributedString(NSAttributedString(string: line, attributes: attributes))
+                bitmap.textPosition = CGPoint(x: 50, y: 500 - index * 65)
+                CTLineDraw(text, bitmap)
+            }
+
+            let image = try XCTUnwrap(bitmap.makeImage())
+            pdf.beginPDFPage(nil)
+            pdf.draw(image, in: page)
+            pdf.endPDFPage()
+        }
+        pdf.closePDF()
+        return url
+    }
 }
