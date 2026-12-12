@@ -17,7 +17,8 @@ enum OCRFailure: LocalizedError {
     case progressPluginUnavailable
 
     var errorDescription: String? {
-        description(localization: InterfaceLocalization(language: InterfaceLanguage.system))
+        let language = appOCRPreferences.string(forKey: "interfaceLanguage") ?? InterfaceLanguage.system
+        return description(localization: InterfaceLocalization(language: language))
     }
 
     func description(localization: InterfaceLocalization) -> String {

@@ -10,6 +10,17 @@ import DequeModule
 import OSLog
 import UniformTypeIdentifiers
 
+let appOCRPreferences: UserDefaults = {
+    #if DEBUG
+    if let suite = ProcessInfo.processInfo.environment["GUI4OCR_UI_TEST_PREFERENCES"],
+       let preferences = UserDefaults(suiteName: suite) {
+        return preferences
+    }
+    #endif
+    return .standard
+}()
+
+
 struct OCRLanguagePackPrompt: Identifiable {
     let id = UUID()
     let required: [String]
@@ -46,7 +57,9 @@ class OCRTask: ObservableObject, DropDelegate {
 
     let testMode: Bool
 
-    @Published var isRunning = false
+    @Published var isRunning = false {
+        didSet { if isRunning { failure = nil } }
+    }
     @Published private(set) var stage = Stage.preparingPDF
     @Published var lockedSettings = false
     @Published var output = ""
@@ -73,7 +86,7 @@ class OCRTask: ObservableObject, DropDelegate {
     @AppStorage("correctPageRotation") var correctPageRotation = true
     @AppStorage("redoOCR") var redoOCR = true
 
-    init(activateTestMode: Bool = false, preferences: UserDefaults = .standard) {
+    init(activateTestMode: Bool = false, preferences: UserDefaults = appOCRPreferences) {
         self.testMode = activateTestMode
         self.preferences = preferences
         let selected: [String]
@@ -114,7 +127,7 @@ class OCRTask: ObservableObject, DropDelegate {
             return
         }
 
-        failure = nil
+        output = ""
         withAnimation {
             stage = .preparingPDF
             lockedSettings = true
@@ -147,6 +160,17 @@ class OCRTask: ObservableObject, DropDelegate {
         }
     }
 
+    func runOcr(pdfSourceUrl source: URL?) async {
+        guard let source else { return }
+        do {
+            try await runOcr(pdfSourceUrl: source, canPromptForLanguagePacks: false)
+        } catch {
+            let message = (error as? OCRFailure)?.description(localization: localization) ?? error.localizedDescription
+            output += "\n" + message + "\n"
+            if failure == nil { failure = error }
+        }
+    }
+
     @discardableResult
     func runOcr(pdfSourceUrl source: URL, canPromptForLanguagePacks: Bool = false) async throws -> URL {
         let hasScope = source.startAccessingSecurityScopedResource()
@@ -155,7 +179,6 @@ class OCRTask: ObservableObject, DropDelegate {
         let options = languageOptions
         let destination = targetUrl(sourceUrl: source, inPlace: inPlace)
         let arguments = optionsToShellArgs(source: source, destination: destination)
-        output = ""
         detectedLanguages = []
         detectionPage = nil
         ocrProgress = nil

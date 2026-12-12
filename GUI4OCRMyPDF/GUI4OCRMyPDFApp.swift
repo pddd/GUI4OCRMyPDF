@@ -10,19 +10,8 @@ import UniformTypeIdentifiers
 
 @main
 struct GUI4OCRMyPDFApp: App {
-    private static let preferences: UserDefaults = {
-        #if DEBUG
-        if let suite = ProcessInfo.processInfo.environment["GUI4OCR_UI_TEST_PREFERENCES"],
-           let preferences = UserDefaults(suiteName: suite) {
-            return preferences
-        }
-        #endif
-        return .standard
-    }()
-
-    @AppStorage("interfaceLanguage", store: GUI4OCRMyPDFApp.preferences)
-    private var interfaceLanguage = InterfaceLanguage.system
-    @StateObject private var ocrTask = OCRTask(preferences: GUI4OCRMyPDFApp.preferences)
+    @StateObject private var ocrTask = OCRTask(activateTestMode:false)
+    @AppStorage("interfaceLanguage") private var interfaceLanguage = InterfaceLanguage.system
     
     var body: some Scene {
         let localization = InterfaceLocalization(language: interfaceLanguage)
@@ -37,7 +26,7 @@ struct GUI4OCRMyPDFApp: App {
             .frame(minWidth: 410, idealWidth: 450, maxWidth: .infinity, minHeight: 550, idealHeight: 550, maxHeight: .infinity, alignment: .top)
             .onDrop(of: [UTType.pdf], delegate: ocrTask)
             .onOpenURL(perform: {dropedPdf in ocrTask.runOcrTask(withPdfSource: dropedPdf)})
-            .defaultAppStorage(Self.preferences)
+            .defaultAppStorage(appOCRPreferences)
         }
         
 #if os(macOS)
@@ -45,9 +34,14 @@ struct GUI4OCRMyPDFApp: App {
             SettingsView(ocrTask: ocrTask)
                 .environment(\.interfaceLocalization, localization)
                 .environment(\.locale, localization.locale)
-                .defaultAppStorage(Self.preferences)
+                .defaultAppStorage(appOCRPreferences)
         }
 #endif
     }
-}
 
+    init() {
+        _interfaceLanguage = AppStorage(
+            wrappedValue: InterfaceLanguage.system, "interfaceLanguage", store: appOCRPreferences
+        )
+    }
+}
