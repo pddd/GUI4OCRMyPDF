@@ -5,7 +5,11 @@
 "In Place:" = "Ersetzen";
 
 /* No comment provided by engineer. */
-"Languages:" = "Sprachen";
+"PDF Text Languages" = "Sprachen des PDF-Texts";
+
+"Interface Language" = "Oberflächensprache";
+"System Default" = "Systemstandard";
+"Choose Languages…" = "Sprachen auswählen …";
 
 /* No comment provided by engineer. */
 "Settings" = "Einstellungen";
@@ -35,13 +39,10 @@
 "Dutch" = "Niederländisch";
 
 /* No comment provided by engineer. */
-"Select OCR Language Options" = "Sprachen übernehmen";
+"Done" = "Fertig";
 
 /* No comment provided by engineer. */
-"OCR Languages Options" = "OCR Sprach Optionen";
-
-/* No comment provided by engineer. */
-"Reset Settings" = "Zurücksetzen";
+"Reset OCR Settings" = "OCR-Einstellungen zurücksetzen";
 
 /* No comment provided by engineer. */
 "Output" = "Ausgabe";

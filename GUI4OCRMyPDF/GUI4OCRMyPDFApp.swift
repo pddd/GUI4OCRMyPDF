@@ -11,13 +11,18 @@ import UniformTypeIdentifiers
 @main
 struct GUI4OCRMyPDFApp: App {
     @StateObject private var ocrTask = OCRTask(activateTestMode:false)
+    @AppStorage("interfaceLanguage") private var interfaceLanguage = InterfaceLanguage.system
     
     var body: some Scene {
+        let localization = InterfaceLocalization(language: interfaceLanguage)
+
         WindowGroup {
             VStack() {
                 Header()
-                ContentView(ocrTask: ocrTask)
+                ContentView(ocrTask: ocrTask, interfaceLanguage: $interfaceLanguage)
             }
+            .environment(\.interfaceLocalization, localization)
+            .environment(\.locale, localization.locale)
             .frame(minWidth: 410, idealWidth: 450, maxWidth: .infinity, minHeight: 550, idealHeight: 550, maxHeight: .infinity, alignment: .top)
             .onDrop(of: [UTType.pdf], delegate: ocrTask)
             .onOpenURL(perform: {dropedPdf in ocrTask.runOcrTask(withPdfSource: dropedPdf)})
@@ -26,6 +31,8 @@ struct GUI4OCRMyPDFApp: App {
 #if os(macOS)
         Settings {
             SettingsView()
+                .environment(\.interfaceLocalization, localization)
+                .environment(\.locale, localization.locale)
         }
 #endif
     }

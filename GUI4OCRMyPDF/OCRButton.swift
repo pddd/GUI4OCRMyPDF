@@ -10,13 +10,14 @@ import SwiftUI
 struct OCRButton: View {
     
     @ObservedObject var ocrTask: OCRTask
+    @Environment(\.interfaceLocalization) private var localization
     
     var body: some View {
         if(!ocrTask.isRunning){
             Button(
                 action: {ocrTask.selectFileAndRunOcrTask()},
                 label: {
-                    Text("Select and OCR my PDF")
+                    Text(verbatim: localization.string("Select and OCR my PDF"))
                         .padding(.all)
                 }
             )
@@ -26,7 +27,7 @@ struct OCRButton: View {
             .buttonStyle(.borderedProminent)
             .shadow(radius: 10)
             .disabled(ocrTask.lockedSettings)
-            .frame(width: 280, height: 50)
+            .frame(minWidth: 280, minHeight: 50)
             //.transition(.slide)
             
             //.animation(.easeIn(duration: 0.5), value: ocrTask.isRunning)

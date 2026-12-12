@@ -12,6 +12,15 @@ But ocr my pdf has only a cli interface. So I created a simple Swift GUI to help
 * Passing the shell output to the SwiftUI text control was a challenge, but was implemented well.
 * I'm not quite sure yet if and how to use the existing ButtonStyles
 
+## Interface translations
+
+Interface strings are in `GUI4OCRMyPDF/Translations/<language>.lproj/Localizable.strings`,
+with English as the source and fallback. Add a directory using an Apple locale identifier
+(for example, `fr.lproj`) to include another language in the next build. The app discovers
+bundled translations automatically; the language selector does not require code or Xcode
+project changes. Missing translated strings fall back to English. These interface
+translations are separate from OCR text languages and from `InfoPlist.strings`.
+
 ## Screenshots
 
 ![HelpMeOcrMyPDF](Screenshots/HelpMeOcrMyPDF.png)

@@ -13,6 +13,7 @@
 		A5AAB3002961A8C600248F77 /* RunningCircle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AAB2FF2961A8C600248F77 /* RunningCircle.swift */; };
 		A5AAB3022961C1EE00248F77 /* OCRButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AAB3012961C1EE00248F77 /* OCRButton.swift */; };
 		A5AAB30429622BBE00248F77 /* OCRTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AAB30329622BBE00248F77 /* OCRTask.swift */; };
+		A6BBE96A4C7B4C97B54D71A2 /* InterfaceLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6BBE96A4C7B4C97B54D71A1 /* InterfaceLocalization.swift */; };
 		A5AD95C02949E7670066D90A /* GUI4OCRMyPDFApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AD95BF2949E7670066D90A /* GUI4OCRMyPDFApp.swift */; };
 		A5AD95C22949E7670066D90A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AD95C12949E7670066D90A /* ContentView.swift */; };
 		A5AD95C82949E7680066D90A /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A5AD95C72949E7680066D90A /* Preview Assets.xcassets */; };
@@ -24,7 +25,7 @@
 		A5C5B239294E07C6005F0FD7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A5C5B238294E07C6005F0FD7 /* Assets.xcassets */; };
 		A5C5B23E294FB622005F0FD7 /* Shell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C5B23D294FB622005F0FD7 /* Shell.swift */; };
 		A5C5B24929520BE3005F0FD7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A5C5B24729520BE3005F0FD7 /* InfoPlist.strings */; };
-		A5C5B24C29520BE3005F0FD7 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A5C5B24A29520BE3005F0FD7 /* Localizable.strings */; };
+		A5C5B24C29520BE3005F0FD7 /* Translations in Resources */ = {isa = PBXBuildFile; fileRef = A5C5B24A29520BE3005F0FD7 /* Translations */; };
 		A5C5B24E29545DC4005F0FD7 /* MultiSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C5B24D29545DC4005F0FD7 /* MultiSelectionView.swift */; };
 		A5C5B25029545E1F005F0FD7 /* MultiSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C5B24F29545E1F005F0FD7 /* MultiSelector.swift */; };
 		A5C5B2522954667C005F0FD7 /* OCRLanguageOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C5B2512954667C005F0FD7 /* OCRLanguageOptions.swift */; };
@@ -64,12 +65,12 @@
 		A517063529645B3C004FF552 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A551F1A629829427007920AD /* Screenshots */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Screenshots; sourceTree = "<group>"; };
 		A58DCA3029671F1500C29D8D /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
-		A597AA852DE4F91600BE8446 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A597AA862DE4F95700BE8446 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A5AAB2FD2961A0BC00248F77 /* Header.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Header.swift; sourceTree = "<group>"; };
 		A5AAB2FF2961A8C600248F77 /* RunningCircle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningCircle.swift; sourceTree = "<group>"; };
 		A5AAB3012961C1EE00248F77 /* OCRButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRButton.swift; sourceTree = "<group>"; };
 		A5AAB30329622BBE00248F77 /* OCRTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRTask.swift; sourceTree = "<group>"; };
+		A6BBE96A4C7B4C97B54D71A1 /* InterfaceLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceLocalization.swift; sourceTree = "<group>"; };
 		A5AD95BC2949E7670066D90A /* GUI4OCRMyPDF.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GUI4OCRMyPDF.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A5AD95BF2949E7670066D90A /* GUI4OCRMyPDFApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GUI4OCRMyPDFApp.swift; sourceTree = "<group>"; };
 		A5AD95C12949E7670066D90A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -86,7 +87,7 @@
 		A5C5B238294E07C6005F0FD7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A5C5B23D294FB622005F0FD7 /* Shell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shell.swift; sourceTree = "<group>"; };
 		A5C5B24829520BE3005F0FD7 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		A5C5B24B29520BE3005F0FD7 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A5C5B24A29520BE3005F0FD7 /* Translations */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Translations; sourceTree = "<group>"; };
 		A5C5B24D29545DC4005F0FD7 /* MultiSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiSelectionView.swift; sourceTree = "<group>"; };
 		A5C5B24F29545E1F005F0FD7 /* MultiSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiSelector.swift; sourceTree = "<group>"; };
 		A5C5B2512954667C005F0FD7 /* OCRLanguageOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRLanguageOptions.swift; sourceTree = "<group>"; };
@@ -156,9 +157,10 @@
 			children = (
 				A5C5B238294E07C6005F0FD7 /* Assets.xcassets */,
 				A5C5B237294C8F11005F0FD7 /* Info.plist */,
-				A5C5B24A29520BE3005F0FD7 /* Localizable.strings */,
+				A5C5B24A29520BE3005F0FD7 /* Translations */,
 				A5C5B24729520BE3005F0FD7 /* InfoPlist.strings */,
 				A5AD95BF2949E7670066D90A /* GUI4OCRMyPDFApp.swift */,
+				A6BBE96A4C7B4C97B54D71A1 /* InterfaceLocalization.swift */,
 				A5AD95C12949E7670066D90A /* ContentView.swift */,
 				A5AD95C52949E7680066D90A /* GUI4OCRMyPDF.entitlements */,
 				A5AD95C62949E7680066D90A /* Preview Content */,
@@ -291,6 +293,7 @@
 			knownRegions = (
 				en,
 				de,
+				"pt-BR",
 			);
 			mainGroup = A5AD95B32949E7670066D90A;
 			packageReferences = (
@@ -312,7 +315,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A5C5B24C29520BE3005F0FD7 /* Localizable.strings in Resources */,
+				A5C5B24C29520BE3005F0FD7 /* Translations in Resources */,
 				A5C5B239294E07C6005F0FD7 /* Assets.xcassets in Resources */,
 				A5C5B24929520BE3005F0FD7 /* InfoPlist.strings in Resources */,
 				A5AD95C82949E7680066D90A /* Preview Assets.xcassets in Resources */,
@@ -349,6 +352,7 @@
 				A58DD1F7298FF6170009445F /* (null) in Sources */,
 				A5AAB3022961C1EE00248F77 /* OCRButton.swift in Sources */,
 				A5AD95C02949E7670066D90A /* GUI4OCRMyPDFApp.swift in Sources */,
+				A6BBE96A4C7B4C97B54D71A2 /* InterfaceLocalization.swift in Sources */,
 				A5C5B24E29545DC4005F0FD7 /* MultiSelectionView.swift in Sources */,
 				A5C5B2522954667C005F0FD7 /* OCRLanguageOptions.swift in Sources */,
 				A517063629645B3C004FF552 /* SettingsView.swift in Sources */,
@@ -395,15 +399,6 @@
 				A597AA862DE4F95700BE8446 /* en */,
 			);
 			name = InfoPlist.strings;
-			sourceTree = "<group>";
-		};
-		A5C5B24A29520BE3005F0FD7 /* Localizable.strings */ = {
-			isa = PBXVariantGroup;
-			children = (
-				A5C5B24B29520BE3005F0FD7 /* de */,
-				A597AA852DE4F91600BE8446 /* en */,
-			);
-			name = Localizable.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

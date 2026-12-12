@@ -9,23 +9,29 @@ import SwiftUI
 
 struct MultiSelector: View {
     let label: String
-    let options: [String:String]
+    let options: [String]
     let optionToString: (String) -> String
-    
-    var selected: Binding<[String]>
-    
-    private var formattedSelectedListString: String {
-        ListFormatter.localizedString(byJoining: selected.wrappedValue.map { optionToString($0)})
+
+    @Binding var selected: [String]
+    @Environment(\.interfaceLocalization) private var localization
+    @Environment(\.locale) private var locale
+
+    private var selectionSummary: String {
+        guard !selected.isEmpty else { return localization.string("Choose Languages…") }
+
+        let names = selected.map(optionToString)
+        let formatter = ListFormatter()
+        formatter.locale = locale
+        return formatter.string(from: names) ?? names.joined(separator: ", ")
     }
     
     @State private var showLanguageSheet = false
     var body: some View {
+        let summary = selectionSummary
+
         LabeledContent(label) {
-            Button(action: {
-                showLanguageSheet.toggle()
-                
-            }) {
-                Text(formattedSelectedListString)
+            Button(action: { showLanguageSheet = true }) {
+                Text(verbatim: summary)
                     .foregroundColor(.primary)
                     .multilineTextAlignment(.leading)
                     .allowsTightening(true)
@@ -33,24 +39,19 @@ struct MultiSelector: View {
                     .frame(maxWidth: 150)
                     .padding(2)
             }
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityValue(Text(verbatim: summary))
+            .accessibilityIdentifier("pdf-text-languages")
             .sheet(isPresented: $showLanguageSheet) {
                 VStack (alignment: .center){
-                    multiSelectionView().padding().frame(alignment: .center)
-                    Button("Select OCR Language Options",
-                           action: { showLanguageSheet.toggle() })
+                    MultiSelectionView(options: options, optionToString: optionToString, selected: $selected)
+                        .padding()
+                    Button(localization.string("Done"), action: { showLanguageSheet = false })
                     .padding()
                 }.frame(alignment: .center)
             }
             .buttonStyle(FancyButtonStyle())
         }
-    }
-    
-    private func multiSelectionView() -> some View {
-        MultiSelectionView(
-            options: options,
-            optionToString: optionToString,
-            selected: selected
-        )
     }
 }
 
@@ -76,9 +77,9 @@ struct MultiSelector_Previews: PreviewProvider {
     static var previews: some View {
         
         MultiSelector(
-            label: String(localized: "Languages:"),
-            options: OCRLanguageOptions.languages,
-            optionToString: OCRLanguageOptions.optionToLocalizedString,
+            label: "PDF Text Languages",
+            options: Array(OCRLanguageOptions.languageNames.keys),
+            optionToString: { OCRLanguageOptions.languageNames[$0] ?? $0 },
             selected: $selected
         )
         
