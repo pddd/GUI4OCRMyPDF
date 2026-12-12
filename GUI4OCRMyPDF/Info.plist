@@ -21,7 +21,23 @@
 	</array>
 	<key>NSServices</key>
 	<array>
-		<dict/>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>OCR Selected PDF</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>ocrPDF</string>
+			<key>NSPortName</key>
+			<string>GUI4OCRMyPDF</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

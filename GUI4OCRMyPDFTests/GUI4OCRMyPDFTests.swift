@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import AppKit
 @testable import GUI4OCRMyPDF
 
 final class GUI4OCRMyPDFTests: XCTestCase {
@@ -64,10 +65,48 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testOCRServiceAcceptsMultiplePDFSelections() throws {
+        let pasteboard = NSPasteboard.withUniqueName()
+        let paths = ["/tmp/first.pdf", "/tmp/second.PDF"]
+        pasteboard.writeObjects(paths.map { NSURL(fileURLWithPath: $0) })
+
+        let urls = try XCTUnwrap(OCRServiceProvider.selectedPDFURLs(from: pasteboard))
+        XCTAssertEqual(urls.map(\.path), paths)
+    }
+
+    @MainActor
+    func testOCRServiceRejectsSelectionsContainingNonPDFs() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.writeObjects(["/tmp/document.pdf", "/tmp/image.png"].map { NSURL(fileURLWithPath: $0) })
+
+        XCTAssertNil(OCRServiceProvider.selectedPDFURLs(from: pasteboard))
+    }
+
+    @MainActor
+    func testOCRServiceReportsInvalidSelectionWithNoUserData() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        var error: NSString?
+        OCRServiceProvider().ocrPDF(pasteboard, userData: nil, error: &error)
+        XCTAssertNotNil(error)
+    }
+
+    func testFinderServiceNameIsLocalizedInAppBundle() throws {
+        for (language, expected) in [
+            ("en", "OCR Selected PDF"),
+            ("pt-BR", "Aplicar OCR aos PDFs selecionados"),
+            ("de", "Ausgewählte PDFs mit OCR verarbeiten"),
+        ] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            XCTAssertEqual(bundle.localizedString(forKey: "OCR Selected PDF", value: nil, table: "ServicesMenu"), expected)
+        }
+    }
+
     func testDiscoversNewTranslationAndFallsBackForMissingStrings() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let translations = root.appendingPathComponent("Translations")
+        let translations = root
         for (language, strings) in [
             ("en", #""Greeting" = "Hello"; "Fallback" = "English";"#),
             ("fr", #""Greeting" = "Bonjour";"#),
