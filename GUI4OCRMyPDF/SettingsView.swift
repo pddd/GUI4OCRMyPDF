@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(\.interfaceLocalization) private var localization
     private let settingsIcon = "gearshape.fill"
     
     private enum Tabs: Hashable {
@@ -17,7 +18,7 @@ struct SettingsView: View {
         TabView {
             GeneralSettingsView()
                 .tabItem {
-                    Label("OCR Settings", systemImage: settingsIcon)
+                    Label(localization.string("OCR Settings"), systemImage: settingsIcon)
                 }
                 .tag(Tabs.general)
             //                AdvancedSettingsView()
@@ -27,11 +28,12 @@ struct SettingsView: View {
             //                    .tag(Tabs.advanced)
         }
         .padding(20)
-        .frame(width: 375, height: 250)
+        .frame(minWidth: 375, minHeight: 250)
     }
 }
 
 struct GeneralSettingsView: View {
+    @Environment(\.interfaceLocalization) private var localization
     
     @AppStorage("outputPDFA") var outputPDFA = true
     @AppStorage("inPlace") var inPlace = false
@@ -43,25 +45,27 @@ struct GeneralSettingsView: View {
         VStack{
             Form() {
                 
-                Toggle("Output PDF/A:", isOn: $outputPDFA)
+                Toggle(localization.string("Output PDF/A:"), isOn: $outputPDFA)
                     .toggleStyle(.switch)
-                Toggle("In Place:", isOn: $inPlace)
+                Toggle(localization.string("In Place:"), isOn: $inPlace)
                     .toggleStyle(.switch)
-                Toggle("Correct Page Rotation:", isOn: $correctPageRotation)
+                Toggle(localization.string("Correct Page Rotation:"), isOn: $correctPageRotation)
                     .toggleStyle(.switch)
-                Toggle("Redo OCR:", isOn: $redoOCR)
+                Toggle(localization.string("Redo OCR:"), isOn: $redoOCR)
                     .toggleStyle(.switch)
                 
                 MultiSelector(
-                    label: String(localized: "Languages:"),
-                    options: OCRLanguageOptions.languages,
-                    optionToString: OCRLanguageOptions.optionToLocalizedString,
+                    label: localization.string("PDF Text Languages"),
+                    options: Array(OCRLanguageOptions.languageNames.keys),
+                    optionToString: { code in
+                        OCRLanguageOptions.languageNames[code].map(localization.string) ?? code
+                    },
                     selected: $oOCRLanguageOptions.selected
                 )
             }
             HStack () {
                 Button(action: resetSettings) {
-                    Label("Reset Settings", systemImage: "gearshape.arrow.triangle.2.circlepath")
+                    Label(localization.string("Reset OCR Settings"), systemImage: "gearshape.arrow.triangle.2.circlepath")
                         .font(Font.footnote)
                 }.buttonStyle(.link)
                 

@@ -9,14 +9,12 @@ import Foundation
 
 struct OCRLanguageOptions: RawRepresentable {
     
-    static let languages = [
-        "eng": String(localized: "English"),
-        "deu": String(localized: "German"),
-        "pol": String(localized: "Polish"),
-        "nld": String(localized: "Dutch"),
+    static let languageNames = [
+        "eng": "English",
+        "deu": "German",
+        "pol": "Polish",
+        "nld": "Dutch",
     ]
-    
-    static let defaultLanguage = "eng"
     
     var selected = ["eng", "deu"]
     
@@ -27,10 +25,6 @@ struct OCRLanguageOptions: RawRepresentable {
     
     func isNotEmpty() -> Bool {
         return !selected.isEmpty
-    }
-    
-    static func optionToLocalizedString(key: String) -> String {
-        return languages[key] ?? OCRLanguageOptions.defaultLanguage
     }
     
     public init?(rawValue: String) {

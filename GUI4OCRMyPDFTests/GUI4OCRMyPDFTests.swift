@@ -6,6 +6,7 @@
 //
 
 import XCTest
+@testable import GUI4OCRMyPDF
 
 final class GUI4OCRMyPDFTests: XCTestCase {
 
@@ -17,12 +18,45 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         // Put teardown code here. This method is called after the invocation of each test method in the class.
     }
 
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // Any test you write for XCTest can be annotated as throws and async.
-        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
-        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
+    func testSystemDefaultUsesSupportedLanguageOrEnglishFallback() {
+        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: ["de-DE"]), "de")
+        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: ["pt-BR"]), "pt-BR")
+        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: ["fr-FR", "de-DE"]), "de")
+        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: ["fr-FR"]), "en")
+        XCTAssertEqual(InterfaceLanguage.system.localeIdentifier(preferredLanguages: []), "en")
+    }
+
+    func testExplicitInterfaceLanguageOverridesSystemLanguage() {
+        let languages: [(InterfaceLanguage, String, String)] = [
+            (.english, "Interface Language", "English"),
+            (.german, "Oberflächensprache", "Englisch"),
+            (.brazilianPortuguese, "Idioma da interface", "Inglês"),
+        ]
+
+        for (language, interfaceLabel, englishName) in languages {
+            let localization = InterfaceLocalization(language: language, preferredLanguages: ["fr-FR"])
+            XCTAssertEqual(localization.locale.identifier, language.rawValue)
+            XCTAssertEqual(localization.string("Interface Language"), interfaceLabel)
+            XCTAssertEqual(localization.string("English"), englishName)
+        }
+    }
+
+    func testStoredPDFLanguagesKeepTheirCommandCodesAcrossInterfaceLanguages() throws {
+        let options = try XCTUnwrap(OCRLanguageOptions(rawValue: #"["eng","pol","nld"]"#))
+        let expectedNames: [(InterfaceLanguage, [String])] = [
+            (.english, ["English", "Polish", "Dutch"]),
+            (.german, ["Englisch", "Polnisch", "Niederländisch"]),
+            (.brazilianPortuguese, ["Inglês", "Polonês", "Neerlandês"]),
+        ]
+
+        for (language, names) in expectedNames {
+            let localization = InterfaceLocalization(language: language)
+            let localizedNames = try options.selected.map { code in
+                localization.string(try XCTUnwrap(OCRLanguageOptions.languageNames[code]))
+            }
+            XCTAssertEqual(localizedNames, names)
+            XCTAssertEqual(options.joinSelectedLanguagesForCommandArgs(), "eng+pol+nld")
+        }
     }
 
     func testPerformanceExample() throws {

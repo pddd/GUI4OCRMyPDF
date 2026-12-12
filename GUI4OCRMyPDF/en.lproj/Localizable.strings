@@ -5,7 +5,11 @@
 "In Place:" = "In Place:";
 
 /* No comment provided by engineer. */
-"Languages:" = "Languages:";
+"PDF Text Languages" = "PDF Text Languages";
+
+"Interface Language" = "Interface Language";
+"System Default" = "System Default";
+"Choose Languages…" = "Choose Languages…";
 
 /* No comment provided by engineer. */
 "Settings" = "Settings";
@@ -35,13 +39,10 @@
 "Dutch" = "Dutch";
 
 /* No comment provided by engineer. */
-"Select OCR Language Options" = "Select OCR Language Options";
+"Done" = "Done";
 
 /* No comment provided by engineer. */
-"OCR Languages Options" = "OCR Languages Options";
-
-/* No comment provided by engineer. */
-"Reset Settings" = "Reset Settings";
+"Reset OCR Settings" = "Reset OCR Settings";
 
 /* No comment provided by engineer. */
 "Output" = "Output";

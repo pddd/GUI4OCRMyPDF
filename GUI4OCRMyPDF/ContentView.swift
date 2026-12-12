@@ -12,6 +12,8 @@ import Combine
 struct ContentView: View {
     
     @ObservedObject var ocrTask: OCRTask
+    @Binding var interfaceLanguage: InterfaceLanguage
+    @Environment(\.interfaceLocalization) private var localization
     @State private var taskOutput = ""
     @State private var expandedResult = false
     
@@ -21,17 +23,15 @@ struct ContentView: View {
     var body: some View {
         
         VStack(alignment: .center) {
-            
-            
             OCRButton(ocrTask: ocrTask)
             
             GroupBox(label:
-                        Label("OCR Settings", systemImage: settingsIcon)
+                        Label(localization.string("OCR Settings"), systemImage: settingsIcon)
             ) {
                 GeneralSettingsView()
             }.disabled(ocrTask.lockedSettings)
             
-            DisclosureGroup("Output", isExpanded: $expandedResult) {
+            DisclosureGroup(localization.string("Output"), isExpanded: $expandedResult) {
                 ScrollViewReader { scrollView in
                     ScrollView {
                         Text(ocrTask.output).id("Result Text")
@@ -48,16 +48,27 @@ struct ContentView: View {
                         Button(action: {
                             NSWorkspace.shared.open(ocrTask.processedPdfs[0])
                         }, label: {
-                            Text("Open PDF")
+                            Text(verbatim: localization.string("Open PDF"))
                         })
                         Button(action: {
                             NSWorkspace.shared.activateFileViewerSelecting([ocrTask.processedPdfs[0]])
                         }, label: {
-                            Text("Show in Finder")
+                            Text(verbatim: localization.string("Show in Finder"))
                         })
                     }.id("Result File Buttons")
                 }
             }
+
+            Spacer(minLength: 12)
+
+            Picker(localization.string("Interface Language"), selection: $interfaceLanguage) {
+                ForEach(InterfaceLanguage.allCases, id: \.self) { language in
+                    Text(verbatim: language.menuTitle(in: localization)).tag(language)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("interface-language")
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding()
         .frame(alignment: .top)
@@ -72,7 +83,7 @@ struct ContentView_Previews: PreviewProvider {
         
         VStack() {
             Header()
-            ContentView(ocrTask: ocrTask)
+            ContentView(ocrTask: ocrTask, interfaceLanguage: .constant(.system))
         }.frame(minWidth: 400, idealWidth: 400, maxWidth: .infinity, minHeight: 330, idealHeight: 330, maxHeight: .infinity, alignment: .top)
             .environment(\.sizeCategory, .medium)
             .previewInterfaceOrientation(.landscapeLeft)
