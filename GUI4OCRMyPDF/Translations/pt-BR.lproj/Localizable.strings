@@ -50,7 +50,8 @@
 "OCR languages: %@" = "Idiomas do OCR: %@";
 "The OCR progress plugin is missing from the application." = "O plugin de progresso do OCR está ausente no aplicativo.";
 "Elapsed: %@" = "Tempo decorrido: %@";
-"Stage ETA: %@" = "Tempo restante da etapa: %@";
+"Elapsed: %@ (ETA: %@)" = "Tempo decorrido: %@ (ETA: %@)";
+"Pages processed: %lld/%lld" = "Páginas processadas: %lld/%lld";
 "Scanning contents" = "Verificando conteúdo";
 "OCR" = "OCR";
 "Image processing" = "Processando imagens";

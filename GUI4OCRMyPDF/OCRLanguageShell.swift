@@ -13,6 +13,13 @@ extension Shell {
             return min(1, max(0, current / total))
         }
 
+        var pageCounts: (completed: Int, total: Int)? {
+            guard unit == "page", let total, let pageTotal = Int(exactly: total),
+                  pageTotal > 0, current.isFinite else { return nil }
+            let completed = Int(min(total, max(0, current.rounded(.down))))
+            return (completed, pageTotal)
+        }
+
         static func parse(_ line: String) -> ProgressEvent? {
             let prefix = "@@GUI4OCR "
             guard line.hasPrefix(prefix),

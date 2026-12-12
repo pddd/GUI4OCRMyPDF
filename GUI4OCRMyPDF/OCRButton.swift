@@ -76,22 +76,35 @@ struct OCRButton: View {
                     ProgressView()
                         .accessibilityIdentifier("ocr-progress")
                 }
-                HStack {
-                    Text(verbatim: String(format: localization.string("Elapsed: %@"),
-                                          duration(context.date.timeIntervalSince(progress.started))))
-                    Spacer()
-                    if let fraction = progress.event.fraction, fraction > 0, fraction < 1 {
-                        let elapsed = context.date.timeIntervalSince(progress.stageStarted)
-                        Text(verbatim: String(format: localization.string("Stage ETA: %@"),
-                                              duration(elapsed * (1 - fraction) / fraction)))
+                HStack(spacing: 0) {
+                    if let counts = progress.event.pageCounts {
+                        Text(verbatim: String(format: localization.string("Pages processed: %lld/%lld"),
+                                              counts.completed, counts.total))
+                            .accessibilityIdentifier("ocr-pages-processed")
+                        Spacer(minLength: 12)
                     }
+                    Text(verbatim: timingText(for: progress, at: context.date))
+                        .accessibilityIdentifier("ocr-progress-timing")
                 }
                 .font(.caption)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             }
             .font(.callout)
-            .frame(width: 280)
+            .frame(maxWidth: 380)
             .accessibilityIdentifier("ocr-progress-details")
         }
+    }
+
+    private func timingText(for progress: OCRProgress, at now: Date) -> String {
+        let elapsed = duration(now.timeIntervalSince(progress.started))
+        guard let fraction = progress.event.fraction, fraction > 0, fraction < 1 else {
+            return String(format: localization.string("Elapsed: %@"), elapsed)
+        }
+        let stageElapsed = now.timeIntervalSince(progress.stageStarted)
+        let remaining = duration(stageElapsed * (1 - fraction) / fraction)
+        return String(format: localization.string("Elapsed: %@ (ETA: %@)"), elapsed, remaining)
     }
 
     private func duration(_ seconds: TimeInterval) -> String {

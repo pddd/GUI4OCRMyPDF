@@ -31,10 +31,16 @@ final class GUI4OCRMyPDFTests: XCTestCase {
     }
 
     func testAutoDetectSummaryShowsAllDetectedLanguages() {
-        let summary = OCRLanguageOptions().summary(detectedLanguages: ["eng", "por"])
-        XCTAssertTrue(summary.contains(OCRLanguageCatalog.name(for: "eng")))
-        XCTAssertTrue(summary.contains(OCRLanguageCatalog.name(for: "por")))
-        XCTAssertFalse(OCRLanguageOptions().summary().contains(OCRLanguageCatalog.name(for: "eng")))
+        let options = OCRLanguageOptions()
+        for language in ["en", "de", "pt-BR"] {
+            let localization = InterfaceLocalization(language: language)
+            let english = OCRLanguageCatalog.name(for: "eng", locale: localization.locale)
+            let portuguese = OCRLanguageCatalog.name(for: "por", locale: localization.locale)
+            let summary = options.summary(detectedLanguages: ["eng", "por"], localization: localization)
+            XCTAssertTrue(summary.contains(english))
+            XCTAssertTrue(summary.contains(portuguese))
+            XCTAssertFalse(options.summary(localization: localization).contains(english))
+        }
     }
 
     func testOCRLanguageSummaryFollowsInterfaceLanguage() {
@@ -187,12 +193,27 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         ))
         XCTAssertEqual(event.stage, "OCR")
         XCTAssertEqual(event.fraction, 0.25)
+        XCTAssertEqual(event.pageCounts?.completed, 1)
+        XCTAssertEqual(event.pageCounts?.total, 4)
         let unknown = try XCTUnwrap(Shell.ProgressEvent.parse(
             #"@@GUI4OCR {"kind":"start","stage":"OCR","unit":"page","current":0,"total":null}"#
         ))
         XCTAssertNil(unknown.fraction)
+        XCTAssertNil(unknown.pageCounts)
         XCTAssertNil(Shell.ProgressEvent.parse("@@GUI4OCR invalid"))
         XCTAssertNil(Shell.ProgressEvent.parse("OCR output"))
+    }
+
+    func testPageCountsReportOnlyWholeCompletedPages() throws {
+        let update = try XCTUnwrap(Shell.ProgressEvent.parse(
+            #"@@GUI4OCR {"kind":"update","stage":"OCR","unit":"page","current":156.5,"total":776}"#
+        ))
+        XCTAssertEqual(update.pageCounts?.completed, 156)
+        XCTAssertEqual(update.pageCounts?.total, 776)
+        let percentage = try XCTUnwrap(Shell.ProgressEvent.parse(
+            #"@@GUI4OCR {"kind":"update","stage":"Linearizing","unit":"%","current":50,"total":100}"#
+        ))
+        XCTAssertNil(percentage.pageCounts)
     }
 
     @MainActor
@@ -200,20 +221,21 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         guard let installed = try? await Shell.installedLanguages(), installed.contains("eng") else {
             throw XCTSkip("This integration test requires the English Tesseract pack")
         }
-        let source = try makeImagePDF([english])
+        let source = try makeImagePDF([english, english])
         let destination = source.deletingLastPathComponent().appending(path: "progress.pdf")
         var events: [Shell.ProgressEvent] = []
         var output = ""
         do {
             try await Shell.executeOCR(
-                ocrArgs: ["-l", "eng", "--output-type", "pdf", "--optimize", "0", source.path, destination.path],
+                ocrArgs: ["-l", "eng", "--jobs", "2", "--output-type", "pdf", "--optimize", "0", source.path, destination.path],
                 progress: { events.append($0) },
                 output: { output += $0 }
             )
         } catch OCRFailure.commandFailed(127) {
             throw XCTSkip("This integration test requires OCRmyPDF")
         }
-        XCTAssertTrue(events.contains { $0.stage == "OCR" && $0.kind == "update" && ($0.fraction ?? 0) > 0 })
+        let ocr = events.filter { $0.stage == "OCR" }
+        XCTAssertTrue(ocr.contains { $0.kind == "update" && $0.pageCounts?.completed == 2 })
         XCTAssertTrue(events.contains { $0.stage == "OCR" && $0.kind == "end" })
         XCTAssertFalse(output.contains("@@GUI4OCR"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
