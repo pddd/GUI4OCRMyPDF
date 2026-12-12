@@ -34,6 +34,9 @@ struct OCRButton: View {
             
             
         } else {
+            if ocrTask.stage == .runningOCR, let progress = ocrTask.ocrProgress {
+                progressView(progress)
+            } else {
             HStack(spacing: 10) {
                 if ocrTask.stage != .waitingForLanguagePacks {
                     RunningCircle()
@@ -52,12 +55,51 @@ struct OCRButton: View {
             }
             .frame(width: 280, height: 50)
             .transition(.opacity)
+            }
         }
     }
-    
-    
-    
-    
+
+    private func progressView(_ progress: OCRProgress) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text(verbatim: localization.string(progress.event.stage))
+                    Spacer()
+                    if let fraction = progress.event.fraction {
+                        Text(fraction, format: .percent.precision(.fractionLength(0)))
+                    }
+                }
+                if let fraction = progress.event.fraction {
+                    ProgressView(value: fraction)
+                        .accessibilityIdentifier("ocr-progress")
+                } else {
+                    ProgressView()
+                        .accessibilityIdentifier("ocr-progress")
+                }
+                HStack {
+                    Text(verbatim: String(format: localization.string("Elapsed: %@"),
+                                          duration(context.date.timeIntervalSince(progress.started))))
+                    Spacer()
+                    if let fraction = progress.event.fraction, fraction > 0, fraction < 1 {
+                        let elapsed = context.date.timeIntervalSince(progress.stageStarted)
+                        Text(verbatim: String(format: localization.string("Stage ETA: %@"),
+                                              duration(elapsed * (1 - fraction) / fraction)))
+                    }
+                }
+                .font(.caption)
+            }
+            .font(.callout)
+            .frame(width: 280)
+            .accessibilityIdentifier("ocr-progress-details")
+        }
+    }
+
+    private func duration(_ seconds: TimeInterval) -> String {
+        let seconds = Int(min(max(seconds, 0), 359_999))
+        return seconds >= 3600
+            ? String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+            : String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
 }
 
 //typealias ButtonStyleClosure<A: View, B: View> = (ButtonStyleConfiguration, A) -> B

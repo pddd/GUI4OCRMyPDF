@@ -83,3 +83,17 @@
 "Tesseract language packs are missing: %@. Install the packs or choose installed languages, then try again." = "Tesseract language packs are missing: %@. Install the packs or choose installed languages, then try again.";
 "OCRmyPDF exited with status %@. See Output for details." = "OCRmyPDF exited with status %@. See Output for details.";
 "OCR languages: %@" = "OCR languages: %@";
+"The OCR progress plugin is missing from the application." = "The OCR progress plugin is missing from the application.";
+"Elapsed: %@" = "Elapsed: %@";
+"Stage ETA: %@" = "Stage ETA: %@";
+"Scanning contents" = "Scanning contents";
+"OCR" = "OCR";
+"Image processing" = "Image processing";
+"hOCR" = "hOCR";
+"Grafting hOCR to PDF" = "Grafting hOCR to PDF";
+"PDF/A conversion" = "PDF/A conversion";
+"Linearizing" = "Linearizing";
+"Recompressing JPEGs" = "Recompressing JPEGs";
+"Deflating JPEGs" = "Deflating JPEGs";
+"JBIG2" = "JBIG2";
+"Checking output" = "Checking output";

@@ -181,6 +181,44 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         XCTAssertEqual(OCRLanguageCatalog.name(for: "custom/edição", locale: german), "custom/edição")
     }
 
+    func testProgressEventsHandleUnknownTotalsAndMalformedOutput() throws {
+        let event = try XCTUnwrap(Shell.ProgressEvent.parse(
+            #"@@GUI4OCR {"kind":"update","stage":"OCR","unit":"page","current":1,"total":4}"#
+        ))
+        XCTAssertEqual(event.stage, "OCR")
+        XCTAssertEqual(event.fraction, 0.25)
+        let unknown = try XCTUnwrap(Shell.ProgressEvent.parse(
+            #"@@GUI4OCR {"kind":"start","stage":"OCR","unit":"page","current":0,"total":null}"#
+        ))
+        XCTAssertNil(unknown.fraction)
+        XCTAssertNil(Shell.ProgressEvent.parse("@@GUI4OCR invalid"))
+        XCTAssertNil(Shell.ProgressEvent.parse("OCR output"))
+    }
+
+    @MainActor
+    func testOCRProgressPluginReportsRealEvents() async throws {
+        guard let installed = try? await Shell.installedLanguages(), installed.contains("eng") else {
+            throw XCTSkip("This integration test requires the English Tesseract pack")
+        }
+        let source = try makeImagePDF([english])
+        let destination = source.deletingLastPathComponent().appending(path: "progress.pdf")
+        var events: [Shell.ProgressEvent] = []
+        var output = ""
+        do {
+            try await Shell.executeOCR(
+                ocrArgs: ["-l", "eng", "--output-type", "pdf", "--optimize", "0", source.path, destination.path],
+                progress: { events.append($0) },
+                output: { output += $0 }
+            )
+        } catch OCRFailure.commandFailed(127) {
+            throw XCTSkip("This integration test requires OCRmyPDF")
+        }
+        XCTAssertTrue(events.contains { $0.stage == "OCR" && $0.kind == "update" && ($0.fraction ?? 0) > 0 })
+        XCTAssertTrue(events.contains { $0.stage == "OCR" && $0.kind == "end" })
+        XCTAssertFalse(output.contains("@@GUI4OCR"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
+    }
+
     func testSamplingIncludesFirstAndLastPages() {
         XCTAssertEqual(OCRLanguageDetection.samplePageIndices(pageCount: 1), [0])
         XCTAssertEqual(OCRLanguageDetection.samplePageIndices(pageCount: 4), [0, 1, 3])
@@ -255,6 +293,7 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { preferences.removePersistentDomain(forName: suite) }
         preferences.set(false, forKey: "outputPDFA")
+        preferences.set("en", forKey: "interfaceLanguage")
         let task = OCRTask(preferences: preferences)
         let languages = ["eng"]
         task.languageOptions.selected = languages
@@ -266,8 +305,8 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         } catch OCRFailure.commandFailed(127) {
             throw XCTSkip("This integration test requires OCRmyPDF")
         }
-        let names = OCRLanguageCatalog.formattedNames(for: languages)
-        XCTAssertTrue(task.output.contains(String(localized: "Auto-detect could not identify the document language. Using \(names).")))
+        let names = OCRLanguageCatalog.formattedNames(for: languages, locale: Locale(identifier: "en"))
+        XCTAssertTrue(task.output.contains("Auto-detect could not identify the document language. Using \(names)."))
         XCTAssertTrue(task.detectedLanguages.isEmpty)
         XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
     }

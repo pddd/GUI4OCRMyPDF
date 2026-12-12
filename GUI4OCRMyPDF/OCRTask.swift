@@ -18,6 +18,12 @@ struct OCRLanguagePackPrompt: Identifiable {
     var checkMessage: String?
 }
 
+struct OCRProgress {
+    let event: Shell.ProgressEvent
+    let started: Date
+    let stageStarted: Date
+}
+
 @MainActor
 class OCRTask: ObservableObject, DropDelegate {
     enum Stage: Equatable {
@@ -53,6 +59,7 @@ class OCRTask: ObservableObject, DropDelegate {
     }
     @Published private(set) var detectedLanguages: [String] = []
     @Published private(set) var detectionPage: (page: Int, total: Int)?
+    @Published private(set) var ocrProgress: OCRProgress?
     @Published private(set) var languagePackPrompt: OCRLanguagePackPrompt?
     private var languagePackWaiter: CheckedContinuation<Void, Error>?
     private var languagePackPromptClaimed = false
@@ -151,6 +158,7 @@ class OCRTask: ObservableObject, DropDelegate {
         output = ""
         detectedLanguages = []
         detectionPage = nil
+        ocrProgress = nil
 
         let languages: [String]
         if options.selected.isEmpty {
@@ -184,7 +192,14 @@ class OCRTask: ObservableObject, DropDelegate {
         stage = .runningOCR
         let codes = languages.joined(separator: "+")
         output += String(format: localization.string("OCR languages: %@"), codes) + "\n"
-        try await Shell.executeOCR(ocrArgs: ["-l", codes] + arguments) { output += $0 }
+        let started = Date()
+        try await Shell.executeOCR(ocrArgs: ["-l", codes] + arguments, progress: { event in
+            let now = Date()
+            let old = self.ocrProgress
+            let stageStarted = event.kind == "start" || old?.event.stage != event.stage
+                ? now : (old?.stageStarted ?? now)
+            self.ocrProgress = OCRProgress(event: event, started: started, stageStarted: stageStarted)
+        }) { output += $0 }
         processedPdfs.prepend(destination)
         if processedPdfs.count > 10 { processedPdfs.removeLast() }
         return destination

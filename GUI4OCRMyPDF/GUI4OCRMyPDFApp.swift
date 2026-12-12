@@ -10,7 +10,6 @@ import UniformTypeIdentifiers
 
 @main
 struct GUI4OCRMyPDFApp: App {
-    @AppStorage("interfaceLanguage") private var interfaceLanguage = InterfaceLanguage.system
     private static let preferences: UserDefaults = {
         #if DEBUG
         if let suite = ProcessInfo.processInfo.environment["GUI4OCR_UI_TEST_PREFERENCES"],
@@ -21,6 +20,8 @@ struct GUI4OCRMyPDFApp: App {
         return .standard
     }()
 
+    @AppStorage("interfaceLanguage", store: GUI4OCRMyPDFApp.preferences)
+    private var interfaceLanguage = InterfaceLanguage.system
     @StateObject private var ocrTask = OCRTask(preferences: GUI4OCRMyPDFApp.preferences)
     
     var body: some Scene {

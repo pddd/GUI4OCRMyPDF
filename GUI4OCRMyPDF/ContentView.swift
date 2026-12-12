@@ -152,6 +152,7 @@ private struct InstallLanguagePacksView: View {
                 ForEach(prompt.missing, id: \.self) { code in
                     HStack {
                         Text(verbatim: OCRLanguageCatalog.name(for: code, locale: localization.locale))
+                            .accessibilityIdentifier("ocr-language-pack-name-\(code)")
                         Text(code)
                             .font(.callout.monospaced())
                             .foregroundStyle(.secondary)

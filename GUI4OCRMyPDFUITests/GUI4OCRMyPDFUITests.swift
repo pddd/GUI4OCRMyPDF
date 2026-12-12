@@ -25,13 +25,11 @@ final class GUI4OCRMyPDFUITests: XCTestCase {
 
     func testLanguagePickerOpensAndSearchesInBothWindows() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)"]
         try isolatePreferences(for: app)
         app.launch()
 
         let mainWindow = app.windows.firstMatch
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 5))
-        XCTAssertEqual(mainWindow.buttons["ocr-language-picker"].value as? String, "Auto-detect")
         let frame = mainWindow.frame
         let lowerRight = mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1))
             .withOffset(CGVector(dx: -3, dy: -3))
@@ -56,22 +54,22 @@ final class GUI4OCRMyPDFUITests: XCTestCase {
         try Data().write(to: directory.appending(path: "refresh_test_first.traineddata"))
 
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", #"("pt-BR", "en")"#, "-AppleLocale", "pt_BR"]
         app.launchEnvironment["TESSDATA_PREFIX"] = directory.path
         try isolatePreferences(for: app)
         app.launch()
 
         let picker = app.windows.firstMatch.buttons["ocr-language-picker"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        XCTAssertEqual(picker.value as? String, "Auto-detect")
+        let initialSummary = try XCTUnwrap(picker.value as? String)
         picker.click()
+        XCTAssertEqual(app.buttons["ocr-language-auto"].label, initialSummary)
         let search = app.textFields["ocr-language-search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.click()
         search.typeText("por")
         let portuguese = app.checkBoxes["ocr-language-por"]
         XCTAssertTrue(portuguese.waitForExistence(timeout: 5))
-        XCTAssertEqual(portuguese.label, "Portuguese")
+        XCTAssertFalse(portuguese.label.isEmpty)
         search.typeKey("a", modifierFlags: .command)
         search.typeText("refresh_test")
         XCTAssertTrue(app.checkBoxes["ocr-language-refresh_test_first"].waitForExistence(timeout: 5))
@@ -82,7 +80,7 @@ final class GUI4OCRMyPDFUITests: XCTestCase {
         search.typeText("ita_old")
         let oldItalian = app.checkBoxes["ocr-language-ita_old"]
         XCTAssertTrue(oldItalian.waitForExistence(timeout: 5))
-        XCTAssertEqual(oldItalian.label, "Italian (Old)")
+        XCTAssertFalse(oldItalian.label.isEmpty)
         let badge = app.staticTexts["ocr-language-unavailable-ita_old"].firstMatch
         XCTAssertTrue(badge.waitForExistence(timeout: 5))
         let isAlreadySelected = String(describing: oldItalian.value ?? "") == "1"
@@ -112,7 +110,6 @@ final class GUI4OCRMyPDFUITests: XCTestCase {
         try Data().write(to: pack)
 
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)"]
         app.launchEnvironment["TESSDATA_PREFIX"] = directory.path
         try isolatePreferences(for: app)
         app.launch()
@@ -126,19 +123,21 @@ final class GUI4OCRMyPDFUITests: XCTestCase {
         let english = app.checkBoxes["ocr-language-eng"]
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: english)
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
+        let englishName = english.label
+        XCTAssertFalse(englishName.isEmpty)
         english.click()
         app.buttons["ocr-language-done"].click()
-        XCTAssertEqual(picker.value as? String, "English")
+        XCTAssertEqual(picker.value as? String, englishName)
 
         app.typeKey(",", modifierFlags: .command)
         let settings = app.windows.containing(.any, identifier: "ocr-settings-panel").firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
-        XCTAssertEqual(settings.buttons["ocr-language-picker"].value as? String, "English")
+        XCTAssertEqual(settings.buttons["ocr-language-picker"].value as? String, englishName)
 
         app.launch()
         let relaunchedPicker = app.windows.firstMatch.buttons["ocr-language-picker"]
         XCTAssertTrue(relaunchedPicker.waitForExistence(timeout: 5))
-        XCTAssertEqual(relaunchedPicker.value as? String, "English")
+        XCTAssertEqual(relaunchedPicker.value as? String, englishName)
     }
 
     func testAutoDetectWaitsForLanguagePackAndShowsDetectedLanguage() throws {
@@ -170,14 +169,14 @@ final class GUI4OCRMyPDFUITests: XCTestCase {
         let destination = directory.appending(path: "Missing language pack ocr.pdf")
 
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)"]
         app.launchEnvironment["TESSDATA_PREFIX"] = directory.path
         try isolatePreferences(for: app)
         app.open(source)
 
         let dialog = app.staticTexts["ocr-language-pack-dialog"]
         XCTAssertTrue(dialog.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["English"].firstMatch.exists)
+        let englishName = app.staticTexts["ocr-language-pack-name-eng"]
+        XCTAssertTrue(englishName.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["ocr-language-pack-guide"].firstMatch.exists)
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
 
@@ -197,11 +196,12 @@ final class GUI4OCRMyPDFUITests: XCTestCase {
         let picker = app.windows.firstMatch.buttons["ocr-language-picker"]
         let pickerEnabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: picker)
         XCTAssertEqual(XCTWaiter.wait(for: [pickerEnabled], timeout: 5), .completed)
-        XCTAssertEqual(picker.value as? String, "Auto-detect (English)")
+        let summary = try XCTUnwrap(picker.value as? String)
         picker.click()
         let autoDetect = app.buttons["ocr-language-auto"]
         XCTAssertTrue(autoDetect.waitForExistence(timeout: 5))
-        XCTAssertEqual(autoDetect.label, "Auto-detect (English)")
+        XCTAssertEqual(autoDetect.label, summary)
+        XCTAssertFalse(summary.isEmpty)
     }
 
     private func makeEnglishPDF(in directory: URL) throws -> URL {

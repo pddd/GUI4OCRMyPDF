@@ -10,6 +10,28 @@ import Foundation
 enum Shell {
     private static let defaultPath = "/opt/local/bin:/opt/local/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/X11/bin:/opt/homebrew/bin"
 
+    struct ProgressEvent: Decodable {
+        let kind: String
+        let stage: String
+        let unit: String
+        let current: Double
+        let total: Double?
+
+        var fraction: Double? {
+            guard let total, total.isFinite, total > 0, current.isFinite else { return nil }
+            return min(1, max(0, current / total))
+        }
+
+        static func parse(_ line: String) -> ProgressEvent? {
+            let prefix = "@@GUI4OCR "
+            guard line.hasPrefix(prefix),
+                  let data = String(line.dropFirst(prefix.count)).data(using: .utf8),
+                  let event = try? JSONDecoder().decode(ProgressEvent.self, from: data),
+                  ["start", "update", "end"].contains(event.kind) else { return nil }
+            return event
+        }
+    }
+
     static func installedLanguages() async throws -> Set<String> {
         do {
             return try await Task.detached(priority: .userInitiated) {
@@ -43,20 +65,32 @@ enum Shell {
     }
 
     @MainActor
-    static func executeOCR(ocrArgs: [String], output: (String) -> Void) async throws {
+    static func executeOCR(
+        ocrArgs: [String],
+        progress: (ProgressEvent) -> Void = { _ in },
+        output: (String) -> Void
+    ) async throws {
+        guard let plugin = Bundle.main.url(forResource: "ocr_progress", withExtension: "py") else {
+            throw OCRFailure.progressPluginUnavailable
+        }
         let (stream, continuation) = AsyncStream.makeStream(of: Data.self)
         let worker = Task.detached(priority: .userInitiated) {
             defer { continuation.finish() }
-            try run(#"ocrmypdf "$@""#, arguments: ocrArgs) { continuation.yield($0) }
+            try run(#"ocrmypdf "$@""#, arguments: ["--plugin", plugin.path] + ocrArgs,
+                    environmentOverrides: ["PYTHONDONTWRITEBYTECODE": "1"]) { continuation.yield($0) }
         }
 
-        // Keep incomplete UTF-8 sequences until the next read.
         var pending = Data()
         for await data in stream {
             pending.append(data)
-            if let message = String(data: pending, encoding: .utf8) {
-                output(message)
-                pending.removeAll(keepingCapacity: true)
+            while let newline = pending.firstIndex(of: 10) {
+                let line = String(decoding: pending[...newline], as: UTF8.self)
+                pending.removeSubrange(...newline)
+                if let event = ProgressEvent.parse(line.trimmingCharacters(in: .newlines)) {
+                    progress(event)
+                } else {
+                    output(line)
+                }
             }
         }
         if !pending.isEmpty {
@@ -65,7 +99,8 @@ enum Shell {
         try await worker.value
     }
 
-    private static func run(_ command: String, arguments: [String] = [], output: (Data) -> Void) throws {
+    private static func run(_ command: String, arguments: [String] = [],
+                            environmentOverrides: [String: String] = [:], output: (Data) -> Void) throws {
         let process = Process()
         process.executableURL = URL(filePath: "/bin/zsh")
         process.arguments = ["-ic", command, "sh"] + arguments
@@ -74,6 +109,7 @@ enum Shell {
         let paths = [environment["PATH"] ?? "", defaultPath].joined(separator: ":")
         var seen = Set<Substring>()
         environment["PATH"] = paths.split(separator: ":").filter { seen.insert($0).inserted }.joined(separator: ":")
+        environment.merge(environmentOverrides) { _, override in override }
         process.environment = environment
 
         let pipe = Pipe()

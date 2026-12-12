@@ -21,6 +21,11 @@ bundled translations automatically; the language selector does not require code 
 project changes. Missing translated strings fall back to English. These interface
 translations are separate from OCR text languages and from `InfoPlist.strings`.
 
+During OCR, the app displays the current processing stage, its progress, elapsed
+time, and an estimated time remaining for that stage when available. It obtains
+progress through a bundled OCRmyPDF plugin; no separate plugin installation is
+required.
+
 ## Screenshots
 
 ![HelpMeOcrMyPDF](Screenshots/HelpMeOcrMyPDF.png)

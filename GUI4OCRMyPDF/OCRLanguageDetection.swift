@@ -14,6 +14,7 @@ enum OCRFailure: LocalizedError {
     case languageUndetermined
     case missingLanguagePacks([String])
     case commandFailed(Int32)
+    case progressPluginUnavailable
 
     var errorDescription: String? {
         description(localization: InterfaceLocalization(language: InterfaceLanguage.system))
@@ -31,6 +32,8 @@ enum OCRFailure: LocalizedError {
             String(format: localization.string("Tesseract language packs are missing: %@. Install the packs or choose installed languages, then try again."), codes.joined(separator: ", "))
         case .commandFailed(let status):
             String(format: localization.string("OCRmyPDF exited with status %@. See Output for details."), String(status))
+        case .progressPluginUnavailable:
+            localization.string("The OCR progress plugin is missing from the application.")
         }
     }
 
@@ -38,7 +41,7 @@ enum OCRFailure: LocalizedError {
         switch self {
         case .languageInventoryUnavailable, .unreadablePDF, .languageUndetermined:
             true
-        case .missingLanguagePacks, .commandFailed:
+        case .missingLanguagePacks, .commandFailed, .progressPluginUnavailable:
             false
         }
     }
