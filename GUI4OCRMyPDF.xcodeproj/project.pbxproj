@@ -8,7 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A517063629645B3C004FF552 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A517063529645B3C004FF552 /* SettingsView.swift */; };
-		A58DD1F7298FF6170009445F /* HelpMeOCRMyPDFIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5990E6E298FAEEC00A7FD1E /* HelpMeOCRMyPDFIntent.swift */; };
+		A58DD1F7298FF6170009445F /* (null) in Sources */ = {isa = PBXBuildFile; };
 		A5AAB2FE2961A0BC00248F77 /* Header.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AAB2FD2961A0BC00248F77 /* Header.swift */; };
 		A5AAB3002961A8C600248F77 /* RunningCircle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AAB2FF2961A8C600248F77 /* RunningCircle.swift */; };
 		A5AAB3022961C1EE00248F77 /* OCRButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AAB3012961C1EE00248F77 /* OCRButton.swift */; };
@@ -171,7 +171,6 @@
 				A5AAB3012961C1EE00248F77 /* OCRButton.swift */,
 				A5AAB30329622BBE00248F77 /* OCRTask.swift */,
 				A517063529645B3C004FF552 /* SettingsView.swift */,
-				A5990E6E298FAEEC00A7FD1E /* HelpMeOCRMyPDFIntent.swift */,
 			);
 			path = GUI4OCRMyPDF;
 			sourceTree = "<group>";
@@ -347,7 +346,7 @@
 				A5AD95C22949E7670066D90A /* ContentView.swift in Sources */,
 				A5AAB2FE2961A0BC00248F77 /* Header.swift in Sources */,
 				A5AAB30429622BBE00248F77 /* OCRTask.swift in Sources */,
-				A58DD1F7298FF6170009445F /* HelpMeOCRMyPDFIntent.swift in Sources */,
+				A58DD1F7298FF6170009445F /* (null) in Sources */,
 				A5AAB3022961C1EE00248F77 /* OCRButton.swift in Sources */,
 				A5AD95C02949E7670066D90A /* GUI4OCRMyPDFApp.swift in Sources */,
 				A5C5B24E29545DC4005F0FD7 /* MultiSelectionView.swift in Sources */,
@@ -557,7 +556,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pd.GUI4OCRMyPDF;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -599,7 +598,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pd.GUI4OCRMyPDF;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -615,6 +614,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
@@ -637,6 +637,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
