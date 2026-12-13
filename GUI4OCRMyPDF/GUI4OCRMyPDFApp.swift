@@ -26,15 +26,22 @@ struct GUI4OCRMyPDFApp: App {
             .frame(minWidth: 410, idealWidth: 450, maxWidth: .infinity, minHeight: 550, idealHeight: 550, maxHeight: .infinity, alignment: .top)
             .onDrop(of: [UTType.pdf], delegate: ocrTask)
             .onOpenURL(perform: {dropedPdf in ocrTask.runOcrTask(withPdfSource: dropedPdf)})
+            .defaultAppStorage(appOCRPreferences)
         }
         
 #if os(macOS)
         Settings {
-            SettingsView()
+            SettingsView(ocrTask: ocrTask)
                 .environment(\.interfaceLocalization, localization)
                 .environment(\.locale, localization.locale)
+                .defaultAppStorage(appOCRPreferences)
         }
 #endif
     }
-}
 
+    init() {
+        _interfaceLanguage = AppStorage(
+            wrappedValue: InterfaceLanguage.system, "interfaceLanguage", store: appOCRPreferences
+        )
+    }
+}

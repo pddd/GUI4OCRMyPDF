@@ -8,25 +8,20 @@
 import SwiftUI
 
 struct RunningCircle: View {
-    //@State private var rotate = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var rotationAngle = 0.0
     
     var body: some View {
         Circle()
             .trim(from: 0, to: 0.7)
-            .stroke(.blue, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            .stroke(.blue, style: StrokeStyle(lineWidth: 3, lineCap: .round))
             .rotationEffect(Angle(degrees: rotationAngle))
-            .onAppear(){
-                withAnimation(Animation.default.repeatForever(autoreverses: false)) {
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 2).repeatForever(autoreverses: false)) {
                     rotationAngle = 360
                 }
             }
-        //Same effect as above, but less understandable for me
-        //            .rotationEffect(Angle(degrees: rotate ? 360 : 0))
-        //            .animation(Animation.default.repeatForever(autoreverses: false), value: rotate)
-        //            .onAppear() {
-        //                self.rotate = true
-        //            }
     }
 }
 

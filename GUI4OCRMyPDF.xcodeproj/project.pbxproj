@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B91C5B781E2F46B390AC1101 /* ocr_progress.py in Resources */ = {isa = PBXBuildFile; fileRef = B91C5B781E2F46B390AC1102 /* ocr_progress.py */; };
+		651AC3D6B9874DD8AD7FB2C0 /* OCRLanguageDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651AC3D6B9874DD8AD7FB2BF /* OCRLanguageDetection.swift */; };
+		D0CA3AB36BEE4A57A8051001 /* OCRLanguageShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0CA3AB36BEE4A57A8051002 /* OCRLanguageShell.swift */; };
 		A517063629645B3C004FF552 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A517063529645B3C004FF552 /* SettingsView.swift */; };
 		A58DD1F7298FF6170009445F /* (null) in Sources */ = {isa = PBXBuildFile; };
 		A5AAB2FE2961A0BC00248F77 /* Header.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AAB2FD2961A0BC00248F77 /* Header.swift */; };
@@ -62,6 +65,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B91C5B781E2F46B390AC1102 /* ocr_progress.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = ocr_progress.py; sourceTree = "<group>"; };
+		651AC3D6B9874DD8AD7FB2BF /* OCRLanguageDetection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRLanguageDetection.swift; sourceTree = "<group>"; };
+		D0CA3AB36BEE4A57A8051002 /* OCRLanguageShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRLanguageShell.swift; sourceTree = "<group>"; };
 		A517063529645B3C004FF552 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A551F1A629829427007920AD /* Screenshots */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Screenshots; sourceTree = "<group>"; };
 		A58DCA3029671F1500C29D8D /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
@@ -168,6 +174,9 @@
 				A5C5B24D29545DC4005F0FD7 /* MultiSelectionView.swift */,
 				A5C5B24F29545E1F005F0FD7 /* MultiSelector.swift */,
 				A5C5B2512954667C005F0FD7 /* OCRLanguageOptions.swift */,
+				651AC3D6B9874DD8AD7FB2BF /* OCRLanguageDetection.swift */,
+				D0CA3AB36BEE4A57A8051002 /* OCRLanguageShell.swift */,
+				B91C5B781E2F46B390AC1102 /* ocr_progress.py */,
 				A5AAB2FD2961A0BC00248F77 /* Header.swift */,
 				A5AAB2FF2961A8C600248F77 /* RunningCircle.swift */,
 				A5AAB3012961C1EE00248F77 /* OCRButton.swift */,
@@ -319,6 +328,7 @@
 				A5C5B239294E07C6005F0FD7 /* Assets.xcassets in Resources */,
 				A5C5B24929520BE3005F0FD7 /* InfoPlist.strings in Resources */,
 				A5AD95C82949E7680066D90A /* Preview Assets.xcassets in Resources */,
+				B91C5B781E2F46B390AC1101 /* ocr_progress.py in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -355,6 +365,8 @@
 				A6BBE96A4C7B4C97B54D71A2 /* InterfaceLocalization.swift in Sources */,
 				A5C5B24E29545DC4005F0FD7 /* MultiSelectionView.swift in Sources */,
 				A5C5B2522954667C005F0FD7 /* OCRLanguageOptions.swift in Sources */,
+				651AC3D6B9874DD8AD7FB2C0 /* OCRLanguageDetection.swift in Sources */,
+				D0CA3AB36BEE4A57A8051001 /* OCRLanguageShell.swift in Sources */,
 				A517063629645B3C004FF552 /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
