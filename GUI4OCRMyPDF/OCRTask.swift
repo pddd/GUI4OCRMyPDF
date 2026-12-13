@@ -10,17 +10,6 @@ import DequeModule
 import OSLog
 import UniformTypeIdentifiers
 
-let appOCRPreferences: UserDefaults = {
-    #if DEBUG
-    if let suite = ProcessInfo.processInfo.environment["GUI4OCR_UI_TEST_PREFERENCES"],
-       let preferences = UserDefaults(suiteName: suite) {
-        return preferences
-    }
-    #endif
-    return .standard
-}()
-
-
 struct OCRLanguagePackPrompt: Identifiable {
     let id = UUID()
     let required: [String]
@@ -86,7 +75,7 @@ class OCRTask: ObservableObject, DropDelegate {
     @AppStorage("correctPageRotation") var correctPageRotation = true
     @AppStorage("redoOCR") var redoOCR = true
 
-    init(activateTestMode: Bool = false, preferences: UserDefaults = appOCRPreferences) {
+    init(activateTestMode: Bool = false, preferences: UserDefaults = appPreferences) {
         self.testMode = activateTestMode
         self.preferences = preferences
         let selected: [String]
