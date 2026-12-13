@@ -63,3 +63,13 @@
 "Deflating JPEGs" = "Compactando JPEGs";
 "JBIG2" = "JBIG2";
 "Checking output" = "Verificando resultado";
+
+"Check for Updates…" = "Buscar atualizações…";
+"Checking for Updates…" = "Buscando atualizações…";
+"Update to %@…" = "Atualizar para %@…";
+"Downloading Update… %@" = "Baixando atualização… %@";
+"Installing Update…" = "Instalando atualização…";
+"Automatically Check for Updates" = "Buscar atualizações automaticamente";
+"Update Check Queued" = "Busca de atualizações na fila";
+"The app is updating. Try OCR again when the update finishes." = "O app está sendo atualizado. Tente usar o OCR novamente quando a atualização terminar.";
+"About %@" = "Sobre %@";

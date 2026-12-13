@@ -51,6 +51,7 @@ class OCRTask: ObservableObject, DropDelegate {
     }
     @Published private(set) var stage = Stage.preparingPDF
     @Published var lockedSettings = false
+    @Published private(set) var isUpdatingApp = false
     @Published var output = ""
     @Published var failure: Error?
     @Published var languageOptions = OCRLanguageOptions() {
@@ -102,14 +103,29 @@ class OCRTask: ObservableObject, DropDelegate {
 
     var processedPdfs: Deque<URL> = []
 
+    func beginAppUpdate() -> Bool {
+        guard !lockedSettings, !isRunning, !isUpdatingApp else { return false }
+        isUpdatingApp = true
+        return true
+    }
+
+    func endAppUpdate() {
+        isUpdatingApp = false
+    }
+
     func selectFileAndRunOcrTask() {
-        guard !lockedSettings else { return }
+        guard !lockedSettings, !isUpdatingApp else { return }
         lockedSettings = true
         let source = testMode ? nil : selectPDF()
         runOcrTask(withPdfSource: source)
     }
 
     func runOcrTask(withPdfSource source: URL?, stagedDirectory: URL? = nil) {
+        guard !isUpdatingApp else {
+            if let stagedDirectory { try? FileManager.default.removeItem(at: stagedDirectory) }
+            output = OCRFailure.updateInProgress.description(localization: localization)
+            return
+        }
         guard !isRunning, source != nil || testMode else {
             if !isRunning { lockedSettings = false }
             if let stagedDirectory { try? FileManager.default.removeItem(at: stagedDirectory) }
@@ -162,6 +178,7 @@ class OCRTask: ObservableObject, DropDelegate {
 
     @discardableResult
     func runOcr(pdfSourceUrl source: URL, canPromptForLanguagePacks: Bool = false) async throws -> URL {
+        guard !isUpdatingApp else { throw OCRFailure.updateInProgress }
         let hasScope = source.startAccessingSecurityScopedResource()
         defer { if hasScope { source.stopAccessingSecurityScopedResource() } }
 
@@ -284,7 +301,8 @@ class OCRTask: ObservableObject, DropDelegate {
     }
 
     func performDrop(info: DropInfo) -> Bool {
-        guard !lockedSettings, let provider = info.itemProviders(for: [.pdf]).first else { return false }
+        guard !lockedSettings, !isUpdatingApp,
+              let provider = info.itemProviders(for: [.pdf]).first else { return false }
 
         _ = provider.loadFileRepresentation(for: .pdf, openInPlace: true) { [self] url, isInPlace, error in
             do {

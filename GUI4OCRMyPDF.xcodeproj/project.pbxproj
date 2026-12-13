@@ -10,6 +10,8 @@
 		B91C5B781E2F46B390AC1101 /* ocr_progress.py in Resources */ = {isa = PBXBuildFile; fileRef = B91C5B781E2F46B390AC1102 /* ocr_progress.py */; };
 		651AC3D6B9874DD8AD7FB2C0 /* OCRLanguageDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 651AC3D6B9874DD8AD7FB2BF /* OCRLanguageDetection.swift */; };
 		D0CA3AB36BEE4A57A8051001 /* OCRLanguageShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0CA3AB36BEE4A57A8051002 /* OCRLanguageShell.swift */; };
+		C1900EFE41AC4F88BC7F0401 /* AppUpdateCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1900EFE41AC4F88BC7F0402 /* AppUpdateCoordinator.swift */; };
+		C1900EFE41AC4F88BC7F0403 /* GitHubReleaseUpdaterUI in Frameworks */ = {isa = PBXBuildFile; productRef = C1900EFE41AC4F88BC7F0404 /* GitHubReleaseUpdaterUI */; };
 		A517063629645B3C004FF552 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A517063529645B3C004FF552 /* SettingsView.swift */; };
 		A58DD1F7298FF6170009445F /* (null) in Sources */ = {isa = PBXBuildFile; };
 		A5AAB2FE2961A0BC00248F77 /* Header.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AAB2FD2961A0BC00248F77 /* Header.swift */; };
@@ -70,6 +72,7 @@
 		B91C5B781E2F46B390AC1102 /* ocr_progress.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = ocr_progress.py; sourceTree = "<group>"; };
 		651AC3D6B9874DD8AD7FB2BF /* OCRLanguageDetection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRLanguageDetection.swift; sourceTree = "<group>"; };
 		D0CA3AB36BEE4A57A8051002 /* OCRLanguageShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRLanguageShell.swift; sourceTree = "<group>"; };
+		C1900EFE41AC4F88BC7F0402 /* AppUpdateCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateCoordinator.swift; sourceTree = "<group>"; };
 		A517063529645B3C004FF552 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A551F1A629829427007920AD /* Screenshots */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Screenshots; sourceTree = "<group>"; };
 		A58DCA3029671F1500C29D8D /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
@@ -114,6 +117,7 @@
 			files = (
 				A5C0657129659C090066ACE5 /* Collections in Frameworks */,
 				A5C0657529659C090066ACE5 /* OrderedCollections in Frameworks */,
+				C1900EFE41AC4F88BC7F0403 /* GitHubReleaseUpdaterUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -175,6 +179,7 @@
 				A5C5B24729520BE3005F0FD7 /* InfoPlist.strings */,
 				A6BBE96A4C7B4C97B54D71A5 /* ServicesMenu.strings */,
 				C0C71F27495D4A9DA18A3202 /* OCRServiceProvider.swift */,
+				C1900EFE41AC4F88BC7F0402 /* AppUpdateCoordinator.swift */,
 				A5AD95BF2949E7670066D90A /* GUI4OCRMyPDFApp.swift */,
 				A6BBE96A4C7B4C97B54D71A1 /* InterfaceLocalization.swift */,
 				A5AD95C12949E7670066D90A /* ContentView.swift */,
@@ -241,6 +246,7 @@
 			packageProductDependencies = (
 				A5C0657029659C090066ACE5 /* Collections */,
 				A5C0657429659C090066ACE5 /* OrderedCollections */,
+				C1900EFE41AC4F88BC7F0404 /* GitHubReleaseUpdaterUI */,
 			);
 			productName = GUI4OCRMyPDF;
 			productReference = A5AD95BC2949E7670066D90A /* GUI4OCRMyPDF.app */;
@@ -317,6 +323,7 @@
 			mainGroup = A5AD95B32949E7670066D90A;
 			packageReferences = (
 				A5C0656F29659C090066ACE5 /* XCRemoteSwiftPackageReference "swift-collections" */,
+				C1900EFE41AC4F88BC7F0405 /* XCRemoteSwiftPackageReference "GitHubReleaseUpdater" */,
 			);
 			productRefGroup = A5AD95BD2949E7670066D90A /* Products */;
 			projectDirPath = "";
@@ -373,6 +380,7 @@
 				A58DD1F7298FF6170009445F /* (null) in Sources */,
 				A5AAB3022961C1EE00248F77 /* OCRButton.swift in Sources */,
 				C0C71F27495D4A9DA18A3201 /* OCRServiceProvider.swift in Sources */,
+				C1900EFE41AC4F88BC7F0401 /* AppUpdateCoordinator.swift in Sources */,
 				A5AD95C02949E7670066D90A /* GUI4OCRMyPDFApp.swift in Sources */,
 				A6BBE96A4C7B4C97B54D71A2 /* InterfaceLocalization.swift in Sources */,
 				A5C5B24E29545DC4005F0FD7 /* MultiSelectionView.swift in Sources */,
@@ -779,6 +787,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		C1900EFE41AC4F88BC7F0405 /* XCRemoteSwiftPackageReference "GitHubReleaseUpdater" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/m40Jc001/GitHubReleaseUpdater.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.2.0;
+			};
+		};
 		A5C0656F29659C090066ACE5 /* XCRemoteSwiftPackageReference "swift-collections" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/apple/swift-collections.git";
@@ -790,6 +806,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		C1900EFE41AC4F88BC7F0404 /* GitHubReleaseUpdaterUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C1900EFE41AC4F88BC7F0405 /* XCRemoteSwiftPackageReference "GitHubReleaseUpdater" */;
+			productName = GitHubReleaseUpdaterUI;
+		};
 		A5C0657029659C090066ACE5 /* Collections */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A5C0656F29659C090066ACE5 /* XCRemoteSwiftPackageReference "swift-collections" */;

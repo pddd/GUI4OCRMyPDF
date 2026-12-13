@@ -1,6 +1,15 @@
 {
-  "originHash" : "51f90653b2c9f9f7064c0d52159b40bf7d222e5f314be23e62fe28520fec03db",
+  "originHash" : "c2a21b2c6505e8e94a2d8154e50a2720846d1963c82dae137526a55ae4ab854a",
   "pins" : [
+    {
+      "identity" : "githubreleaseupdater",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/m40Jc001/GitHubReleaseUpdater.git",
+      "state" : {
+        "revision" : "5e41826be06014fdfaf774f9f5ed1f1d0a60f8e6",
+        "version" : "0.2.0"
+      }
+    },
     {
       "identity" : "swift-collections",
       "kind" : "remoteSourceControl",
