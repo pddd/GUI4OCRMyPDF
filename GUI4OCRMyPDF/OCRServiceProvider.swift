@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 final class OCRServiceProvider: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let ocrTask = OCRTask()
+    lazy var updates = AppUpdateCoordinator(ocrTask: ocrTask, preferences: appPreferences)
     var openMainWindow: (() -> Void)?
     private weak var mainWindow: NSWindow?
     private var serviceWindow: NSWindow?
@@ -11,6 +12,7 @@ final class OCRServiceProvider: NSObject, NSApplicationDelegate, NSWindowDelegat
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.servicesProvider = self
+        updates.start()
     }
 
     func mainWindowDidAppear(_ window: NSWindow) {
@@ -82,6 +84,10 @@ final class OCRServiceProvider: NSObject, NSApplicationDelegate, NSWindowDelegat
             return
         }
 
+        guard !ocrTask.isUpdatingApp else {
+            error?.pointee = OCRFailure.updateInProgress.localizedDescription as NSString
+            return
+        }
         presentMainWindow()
         guard !ocrTask.lockedSettings else {
             error?.pointee = "OCR is already running. Try again when it finishes." as NSString

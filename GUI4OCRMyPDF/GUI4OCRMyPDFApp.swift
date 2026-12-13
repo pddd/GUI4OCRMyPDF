@@ -26,12 +26,17 @@ struct GUI4OCRMyPDFApp: App {
     @AppStorage("interfaceLanguage", store: appPreferences) private var interfaceLanguage = InterfaceLanguage.system
     
     var body: some Scene {
+        let localization = InterfaceLocalization(language: interfaceLanguage)
+
         WindowGroup(id: "main") {
             OCRMainWindow(serviceProvider: serviceProvider)
         }
+        .commands {
+            UpdateHelpCommands(updates: serviceProvider.updates, localization: localization)
+            AboutCommand(localization: localization)
+        }
         
         #if os(macOS)
-        let localization = InterfaceLocalization(language: interfaceLanguage)
         Settings {
             SettingsView(ocrTask: serviceProvider.ocrTask)
                 .environment(\.interfaceLocalization, localization)
@@ -91,6 +96,50 @@ private final class WindowObserverView: NSView {
         super.viewDidMoveToWindow()
         if let window {
             serviceProvider?.mainWindowDidAppear(window)
+        }
+    }
+}
+
+private struct AboutCommand: Commands {
+    let localization: InterfaceLocalization
+
+    var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button {
+                let style = NSMutableParagraphStyle()
+                style.alignment = .center
+                let credits = NSAttributedString(
+                    string: "GitHub",
+                    attributes: [
+                        .link: URL(string: "https://github.com/pddd/GUI4OCRMyPDF")!,
+                        .paragraphStyle: style,
+                        .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+                    ]
+                )
+                NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+            } label: {
+                let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+                    ?? "GUI4OCRMyPDF"
+                Text(verbatim: String(format: localization.string("About %@"), name))
+            }
+        }
+    }
+}
+
+private struct UpdateHelpCommands: Commands {
+    @ObservedObject var updates: AppUpdateCoordinator
+    let localization: InterfaceLocalization
+
+    var body: some Commands {
+        CommandGroup(after: .help) {
+            Toggle(isOn: $updates.automaticallyChecksForUpdates) {
+                Text(verbatim: localization.string("Automatically Check for Updates"))
+            }
+
+            Button(action: updates.requestCheck) {
+                Text(verbatim: updates.checkTitle(localization: localization))
+            }
+            .disabled(!updates.canRequestCheck)
         }
     }
 }

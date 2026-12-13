@@ -15,6 +15,7 @@ enum OCRFailure: LocalizedError {
     case missingLanguagePacks([String])
     case commandFailed(Int32)
     case progressPluginUnavailable
+    case updateInProgress
 
     var errorDescription: String? {
         let language = appPreferences.string(forKey: "interfaceLanguage") ?? InterfaceLanguage.system
@@ -35,6 +36,8 @@ enum OCRFailure: LocalizedError {
             String(format: localization.string("OCRmyPDF exited with status %@. See Output for details."), String(status))
         case .progressPluginUnavailable:
             localization.string("The OCR progress plugin is missing from the application.")
+        case .updateInProgress:
+            localization.string("The app is updating. Try OCR again when the update finishes.")
         }
     }
 
@@ -42,7 +45,7 @@ enum OCRFailure: LocalizedError {
         switch self {
         case .languageInventoryUnavailable, .unreadablePDF, .languageUndetermined:
             true
-        case .missingLanguagePacks, .commandFailed, .progressPluginUnavailable:
+        case .missingLanguagePacks, .commandFailed, .progressPluginUnavailable, .updateInProgress:
             false
         }
     }

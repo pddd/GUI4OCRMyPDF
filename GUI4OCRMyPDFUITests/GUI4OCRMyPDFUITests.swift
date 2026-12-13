@@ -23,6 +23,36 @@ final class GUI4OCRMyPDFUITests: XCTestCase {
         // Put teardown code here. This method is called after the invocation of each test method in the class.
     }
 
+    func testHelpMenuShowsUpdateConfirmationWithAutomaticChecksOff() throws {
+        let app = XCUIApplication()
+        try isolatePreferences(for: app)
+        app.launchArguments += ["-AppleLanguages", "(en)"]
+        app.launchEnvironment["GUI4OCR_UI_TEST_UPDATE_RELEASE"] = "1"
+        let suite = try XCTUnwrap(app.launchEnvironment["GUI4OCR_UI_TEST_PREFERENCES"])
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+        preferences.set("en", forKey: "interfaceLanguage")
+        preferences.set(false, forKey: "GitHubReleaseUpdater.automaticallyChecks")
+
+        app.launch()
+        let help = app.menuBars.menuBarItems["Help"]
+        XCTAssertTrue(help.waitForExistence(timeout: 5))
+        help.click()
+        let automatic = help.menuItems["Automatically Check for Updates"]
+        let check = help.menuItems["Check for Updates…"]
+        XCTAssertTrue(automatic.exists)
+        XCTAssertTrue(check.isEnabled)
+        XCTAssertLessThan(automatic.frame.minY, check.frame.minY)
+        check.click()
+
+        let alert = app.dialogs.firstMatch
+        let later = alert.buttons["Later"]
+        XCTAssertTrue(later.waitForExistence(timeout: 8))
+        XCTAssertTrue(alert.buttons["Update"].exists)
+        XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "99.0.0", "99.0.0")).firstMatch.exists)
+        later.click()
+        XCTAssertFalse(later.exists)
+    }
+
     func testLanguagePickerOpensAndSearchesInBothWindows() throws {
         let app = XCUIApplication()
         try isolatePreferences(for: app)

@@ -26,7 +26,7 @@ struct OCRButton: View {
             .controlSize(.large)
             .buttonStyle(.borderedProminent)
             .shadow(radius: 10)
-            .disabled(ocrTask.lockedSettings)
+            .disabled(ocrTask.lockedSettings || ocrTask.isUpdatingApp)
             .frame(minWidth: 280, minHeight: 50)
             //.transition(.slide)
             

@@ -24,6 +24,17 @@ In Finder, select one or more PDFs and choose **Services > OCR Selected PDF**. T
 Install the app in Applications and open it once to register the service. If it does not appear, log out and back in, and check that it is enabled in System Settings > Keyboard > Keyboard Shortcuts > Services.
 The Finder service name follows the macOS language, independently of the app's interface language.
 
+## App updates
+
+Open **Help > Check for Updates…** to install a newer stable GitHub release and
+relaunch the app. **Help > Automatically Check for Updates** controls the daily
+background check. An update requested during OCR waits for the job to finish.
+
+Download the first updater-enabled build from [GitHub Releases](https://github.com/pddd/GUI4OCRMyPDF/releases)
+and install it in Applications. Future releases use a stable tag such as
+`v0.1.2` and an attached `GUI4OCRMyPDF-v0.1.2.zip` containing the signed
+app. The app's bundle version must match the tag version.
+
 ## Interface translations
 
 Translations are in `GUI4OCRMyPDF/<language>.lproj/`: `Localizable.strings` for the

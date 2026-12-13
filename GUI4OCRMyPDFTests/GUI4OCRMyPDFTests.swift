@@ -14,6 +14,66 @@ import AppKit
 
 final class GUI4OCRMyPDFTests: XCTestCase {
     @MainActor
+    func testUpdateCheckQueuesWhileOCRIsBusy() throws {
+        let suite = "GUI4OCRMyPDFTests.\(UUID().uuidString)"
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { preferences.removePersistentDomain(forName: suite) }
+        let task = OCRTask()
+        let updates = AppUpdateCoordinator(ocrTask: task, preferences: preferences)
+
+        task.lockedSettings = true
+        updates.requestCheck()
+
+        XCTAssertFalse(task.isUpdatingApp)
+        XCTAssertFalse(updates.canRequestCheck)
+        XCTAssertEqual(updates.checkTitle(localization: InterfaceLocalization(language: "en")),
+                       "Update Check Queued")
+    }
+
+    @MainActor
+    func testUpdatePreferencePersistsAndManualCheckRemainsAvailable() throws {
+        let suite = "GUI4OCRMyPDFTests.\(UUID().uuidString)"
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { preferences.removePersistentDomain(forName: suite) }
+        let task = OCRTask()
+        let updates = AppUpdateCoordinator(ocrTask: task, preferences: preferences)
+        XCTAssertTrue(updates.automaticallyChecksForUpdates)
+        updates.automaticallyChecksForUpdates = false
+
+        let relaunchedUpdates = AppUpdateCoordinator(ocrTask: task, preferences: preferences)
+        XCTAssertFalse(relaunchedUpdates.automaticallyChecksForUpdates)
+        XCTAssertTrue(relaunchedUpdates.canRequestCheck)
+        relaunchedUpdates.automaticallyChecksForUpdates = true
+        XCTAssertTrue(updates.automaticallyChecksForUpdates)
+    }
+
+    @MainActor
+    func testUpdateReservationBlocksOCRUntilReleased() throws {
+        let provider = OCRServiceProvider()
+        let task = provider.ocrTask
+        XCTAssertTrue(task.beginAppUpdate())
+        XCTAssertFalse(task.beginAppUpdate())
+
+        let source = URL(fileURLWithPath: "/tmp/example.pdf")
+        task.runOcrTask(withPdfSource: source)
+        XCTAssertFalse(task.isRunning)
+        let language = appPreferences.string(forKey: "interfaceLanguage") ?? InterfaceLanguage.system
+        XCTAssertEqual(
+            task.output,
+            InterfaceLocalization(language: language)
+                .string("The app is updating. Try OCR again when the update finishes.")
+        )
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.writeObjects([source as NSURL])
+        var error: NSString?
+        provider.ocrPDF(pasteboard, userData: nil, error: &error)
+        XCTAssertEqual(error as String?, task.output)
+
+        task.endAppUpdate()
+        XCTAssertTrue(task.beginAppUpdate())
+    }
+
+    @MainActor
     func testLanguageSelectionAndFallbackPersistAcrossSessions() throws {
         let suite = "GUI4OCRMyPDFTests.\(UUID().uuidString)"
         let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
