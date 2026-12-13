@@ -241,6 +241,37 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
     }
 
+    @MainActor
+    func testGhostscriptPDFAWithICCv43DoesNotSplitImagesAndReportsProgress() async throws {
+        guard let installed = try? await Shell.installedLanguages(), installed.contains("eng") else {
+            throw XCTSkip("This integration test requires the English Tesseract pack")
+        }
+        let source = try makeICCv43ImagePDF(english)
+        let destination = source.deletingLastPathComponent().appending(path: "icc-v43-pdfa.pdf")
+        var events: [Shell.ProgressEvent] = []
+        var output = ""
+        do {
+            try await Shell.executeOCR(
+                ocrArgs: [
+                    "-l", "eng", "--redo-ocr", "--output-type", "pdfa", "--optimize", "0",
+                    source.path, destination.path,
+                ],
+                progress: { events.append($0) },
+                output: { output += $0 }
+            )
+        } catch OCRFailure.commandFailed(127) {
+            throw XCTSkip("This integration test requires OCRmyPDF")
+        }
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
+        let result = try XCTUnwrap(PDFDocument(url: destination))
+        XCTAssertTrue(result.page(at: 0)?.string?.contains("garden") == true)
+        XCTAssertEqual(countPDFImages(at: destination), 1)
+        XCTAssertTrue(events.contains { $0.stage == "PDF/A conversion" && $0.kind == "update" })
+        XCTAssertTrue(events.contains { $0.stage == "PDF/A conversion" && $0.kind == "end" })
+        XCTAssertFalse(output.contains("@@GUI4OCR"))
+    }
+
     func testSamplingIncludesFirstAndLastPages() {
         XCTAssertEqual(OCRLanguageDetection.samplePageIndices(pageCount: 1), [0])
         XCTAssertEqual(OCRLanguageDetection.samplePageIndices(pageCount: 4), [0, 1, 3])
@@ -374,6 +405,22 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         "para todos os alunos durante a tarde.",
     ]
 
+    private func renderPageBitmap(_ lines: [String]) throws -> CGContext {
+        let bitmap = try XCTUnwrap(CGContext(
+            data: nil, width: 960, height: 600, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ))
+        bitmap.setFillColor(gray: 1, alpha: 1)
+        bitmap.fill(CGRect(x: 0, y: 0, width: 960, height: 600))
+        let attributes = [NSAttributedString.Key.font: CTFontCreateWithName("Helvetica" as CFString, 35, nil)]
+        for (index, line) in lines.enumerated() {
+            let text = CTLineCreateWithAttributedString(NSAttributedString(string: line, attributes: attributes))
+            bitmap.textPosition = CGPoint(x: 50, y: 500 - index * 65)
+            CTLineDraw(text, bitmap)
+        }
+        return bitmap
+    }
+
     private func makeImagePDF(_ pages: [[String]]) throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
@@ -383,19 +430,7 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         var page = CGRect(x: 0, y: 0, width: 480, height: 300)
         let pdf = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &page, nil))
         for lines in pages {
-            let bitmap = try XCTUnwrap(CGContext(
-                data: nil, width: 960, height: 600, bitsPerComponent: 8, bytesPerRow: 0,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-            ))
-            bitmap.setFillColor(gray: 1, alpha: 1)
-            bitmap.fill(CGRect(x: 0, y: 0, width: 960, height: 600))
-            let attributes = [NSAttributedString.Key.font: CTFontCreateWithName("Helvetica" as CFString, 35, nil)]
-            for (index, line) in lines.enumerated() {
-                let text = CTLineCreateWithAttributedString(NSAttributedString(string: line, attributes: attributes))
-                bitmap.textPosition = CGPoint(x: 50, y: 500 - index * 65)
-                CTLineDraw(text, bitmap)
-            }
-
+            let bitmap = try renderPageBitmap(lines)
             let image = try XCTUnwrap(bitmap.makeImage())
             pdf.beginPDFPage(nil)
             pdf.draw(image, in: page)
@@ -403,5 +438,122 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         }
         pdf.closePDF()
         return url
+    }
+
+    private func makeICCv43ImagePDF(_ lines: [String]) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        addTeardownBlock { try FileManager.default.removeItem(at: directory) }
+
+        let bitmap = try renderPageBitmap(lines)
+        let raw = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
+        let width = bitmap.width
+        let height = bitmap.height
+        let stride = bitmap.bytesPerRow
+        var rgbData = Data(capacity: width * height * 3)
+        for y in 0..<height {
+            let row = raw.advanced(by: y * stride)
+            for x in 0..<width {
+                let pixel = row.advanced(by: x * 4)
+                rgbData.append(pixel[0])
+                rgbData.append(pixel[1])
+                rgbData.append(pixel[2])
+            }
+        }
+
+        let displayP3 = try XCTUnwrap(CGColorSpace(name: CGColorSpace.displayP3))
+        var iccData = try XCTUnwrap(displayP3.copyICCData() as Data?)
+        XCTAssertGreaterThanOrEqual(iccData.count, 100)
+        iccData.replaceSubrange(8..<12, with: [0x04, 0x30, 0x00, 0x00])
+        iccData.replaceSubrange(84..<100, with: repeatElement(0, count: 16))
+
+        let contentStream = Data("q 480 0 0 300 0 0 cm /Im0 Do Q\n".utf8)
+        var pdf = Data("%PDF-1.5\n%\u{00E2}\u{00E3}\u{00CF}\u{00D3}\n".utf8)
+        var offsets: [Int] = []
+
+        func appendObject(_ body: Data) {
+            offsets.append(pdf.count)
+            pdf.append(Data("\(offsets.count) 0 obj\n".utf8))
+            pdf.append(body)
+            pdf.append(Data("\nendobj\n".utf8))
+        }
+
+        func appendStream(dictionary: String, data: Data) {
+            var body = Data("\(dictionary)\nstream\n".utf8)
+            body.append(data)
+            body.append(Data("\nendstream".utf8))
+            appendObject(body)
+        }
+
+        appendObject(Data("<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /Type /ViewerPreferences /DisplayDocTitle true >> >>".utf8))
+        appendObject(Data("<< /Type /Pages /Kids [3 0 R] /Count 1 >>".utf8))
+        appendObject(Data("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 480 300] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>".utf8))
+        appendStream(dictionary: "<< /Length \(contentStream.count) >>", data: contentStream)
+        appendStream(
+            dictionary: "<< /Type /XObject /Subtype /Image /Width \(width) /Height \(height) /ColorSpace [/ICCBased 6 0 R] /BitsPerComponent 8 /Length \(rgbData.count) >>",
+            data: rgbData
+        )
+        appendStream(dictionary: "<< /N 3 /Length \(iccData.count) >>", data: iccData)
+
+        let xrefOffset = pdf.count
+        pdf.append(Data("xref\n0 \(offsets.count + 1)\n0000000000 65535 f \n".utf8))
+        for offset in offsets {
+            pdf.append(Data(String(format: "%010d 00000 n \n", offset).utf8))
+        }
+        pdf.append(Data("trailer\n<< /Size \(offsets.count + 1) /Root 1 0 R >>\nstartxref\n\(xrefOffset)\n%%EOF\n".utf8))
+
+        let url = directory.appending(path: "ICC v43 scan.pdf")
+        try pdf.write(to: url)
+        return url
+    }
+
+    private func countPDFImages(at url: URL, pageIndex: Int = 1) -> Int {
+        guard let document = CGPDFDocument(url as CFURL),
+              let page = document.page(at: pageIndex),
+              let pageDictionary = page.dictionary else {
+            return 0
+        }
+        var resources: CGPDFDictionaryRef?
+        guard CGPDFDictionaryGetDictionary(pageDictionary, "Resources", &resources),
+              let resources else {
+            return 0
+        }
+        return countPDFImages(in: resources, depth: 0)
+    }
+
+    private func countPDFImages(in resources: CGPDFDictionaryRef, depth: Int) -> Int {
+        guard depth < 16 else { return 0 }
+        var xobjects: CGPDFDictionaryRef?
+        guard CGPDFDictionaryGetDictionary(resources, "XObject", &xobjects),
+              let xobjects else {
+            return 0
+        }
+
+        var count = 0
+        CGPDFDictionaryApplyBlock(xobjects, { _, object, _ in
+            var stream: CGPDFStreamRef?
+            guard CGPDFObjectGetValue(object, .stream, &stream),
+                  let stream,
+                  let dictionary = CGPDFStreamGetDictionary(stream) else {
+                return true
+            }
+            var subtypePointer: UnsafePointer<CChar>?
+            guard CGPDFDictionaryGetName(dictionary, "Subtype", &subtypePointer),
+                  let subtypePointer else {
+                return true
+            }
+            let subtype = String(cString: subtypePointer)
+            if subtype == "Image" {
+                count += 1
+            } else if subtype == "Form" {
+                var nestedResources: CGPDFDictionaryRef?
+                if CGPDFDictionaryGetDictionary(dictionary, "Resources", &nestedResources),
+                   let nestedResources {
+                    count += self.countPDFImages(in: nestedResources, depth: depth + 1)
+                }
+            }
+            return true
+        }, nil)
+        return count
     }
 }
