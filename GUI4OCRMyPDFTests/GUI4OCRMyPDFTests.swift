@@ -9,6 +9,7 @@ import Combine
 import CoreText
 import PDFKit
 import XCTest
+import AppKit
 @testable import GUI4OCRMyPDF
 
 final class GUI4OCRMyPDFTests: XCTestCase {
@@ -96,10 +97,124 @@ final class GUI4OCRMyPDFTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testOCRServiceAcceptsMultiplePDFSelections() throws {
+        let pasteboard = NSPasteboard.withUniqueName()
+        let paths = ["/tmp/first.pdf", "/tmp/second.PDF"]
+        pasteboard.writeObjects(paths.map { NSURL(fileURLWithPath: $0) })
+
+        let urls = try XCTUnwrap(OCRServiceProvider.selectedPDFURLs(from: pasteboard))
+        XCTAssertEqual(urls.map(\.path), paths)
+    }
+
+    @MainActor
+    func testOCRServiceRejectsSelectionsContainingNonPDFs() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.writeObjects(["/tmp/document.pdf", "/tmp/image.png"].map { NSURL(fileURLWithPath: $0) })
+
+        XCTAssertNil(OCRServiceProvider.selectedPDFURLs(from: pasteboard))
+    }
+
+    @MainActor
+    func testOCRServiceReportsInvalidSelectionWithNoUserData() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        var error: NSString?
+        OCRServiceProvider().ocrPDF(pasteboard, userData: nil, error: &error)
+        XCTAssertNotNil(error)
+    }
+
+    @MainActor
+    func testOCRServiceReopensClosedMainWindowWhenAlreadyRunning() {
+        let provider = OCRServiceProvider()
+        provider.ocrTask.lockedSettings = true
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.writeObjects([NSURL(fileURLWithPath: "/tmp/document.pdf")])
+        var error: NSString?
+        var reopened = false
+        provider.openMainWindow = { reopened = true }
+
+        provider.ocrPDF(pasteboard, userData: nil, error: &error)
+
+        XCTAssertTrue(reopened)
+        XCTAssertNotNil(error)
+    }
+
+    @MainActor
+    func testOCRServicePresentsWindowCreatedAfterRequest() {
+        let provider = OCRServiceProvider()
+        provider.ocrTask.lockedSettings = true
+        provider.openMainWindow = {}
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.writeObjects([NSURL(fileURLWithPath: "/tmp/document.pdf")])
+        var error: NSString?
+        provider.ocrPDF(pasteboard, userData: nil, error: &error)
+
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        provider.mainWindowDidAppear(window)
+        XCTAssertTrue(window.isVisible)
+        XCTAssertNotNil(error)
+    }
+
+    @MainActor
+    func testOCRServiceCreatesWindowWhenLaunchedWithoutScene() throws {
+        let provider = OCRServiceProvider()
+        provider.ocrTask.lockedSettings = true
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.writeObjects([NSURL(fileURLWithPath: "/tmp/document.pdf")])
+        let existingWindows = Set(NSApplication.shared.windows.map(ObjectIdentifier.init))
+        var error: NSString?
+
+        provider.ocrPDF(pasteboard, userData: nil, error: &error)
+
+        let window = try XCTUnwrap(NSApplication.shared.windows.first {
+            !existingWindows.contains(ObjectIdentifier($0)) && $0.isVisible
+        })
+        defer { window.close() }
+        XCTAssertNotNil(error)
+    }
+
+    @MainActor
+    func testOCRServiceReusesVisibleMainWindow() {
+        let provider = OCRServiceProvider()
+        provider.ocrTask.lockedSettings = true
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.orderFront(nil)
+        provider.mainWindowDidAppear(window)
+        var reopened = false
+        provider.openMainWindow = { reopened = true }
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.writeObjects([NSURL(fileURLWithPath: "/tmp/document.pdf")])
+        var error: NSString?
+
+        provider.ocrPDF(pasteboard, userData: nil, error: &error)
+
+        XCTAssertFalse(reopened)
+        XCTAssertTrue(window.isVisible)
+        XCTAssertNotNil(error)
+    }
+
+    func testFinderServiceNameIsLocalizedInAppBundle() throws {
+        for (language, expected) in [
+            ("en", "OCR Selected PDF"),
+            ("pt-BR", "Aplicar OCR aos PDFs selecionados"),
+            ("de", "Ausgewählte PDFs mit OCR verarbeiten"),
+        ] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            XCTAssertEqual(bundle.localizedString(forKey: "OCR Selected PDF", value: nil, table: "ServicesMenu"), expected)
+        }
+    }
+
     func testDiscoversNewTranslationAndFallsBackForMissingStrings() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let translations = root.appendingPathComponent("Translations")
+        let translations = root
         for (language, strings) in [
             ("en", #""Greeting" = "Hello"; "Fallback" = "English";"#),
             ("fr", #""Greeting" = "Bonjour";"#),
